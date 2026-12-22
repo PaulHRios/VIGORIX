@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5ef">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Pulso · VIGORIX | Maqueta interactiva</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102e29;--deep:#103d36;--sub:#506761;--paper:#f4f5ef;--lime:#d0fb79;--edge:#e1e6de;--mint:#dfefe5;--ghost:#eef2ec}
+body{margin:0;background:#dce6dd;color:var(--ink);font:16px/1.42 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Arial,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+button,summary{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{padding:0;border:0;background:none;min-height:44px;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #017ac3;outline-offset:3px}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.5;cursor:default}
+.frame{background:var(--paper);margin:auto;max-width:470px;position:relative;isolation:isolate;min-height:100dvh}
+main{padding:max(env(safe-area-inset-top),14px) 20px calc(112px + env(safe-area-inset-bottom))}
+header,nav,.row,.line,.action,.tabs,.mark,.tag,.stamp,.ico,.circle,.navplus,.between{display:flex;align-items:center}
+header,.between,.row{justify-content:space-between;gap:10px}
+header{margin-bottom:16px}
+.mark{font-size:16px;font-weight:800;letter-spacing:.08em;gap:8px}
+.mark svg{width:27px;height:27px}
+.stamp{color:var(--sub);font-size:12px;font-weight:600;gap:7px}
+.stamp:before{content:"";background:#367c5e;width:7px;height:7px;border-radius:50%}
+.line{gap:10px}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.055em;margin:3px 0 0}
+h2{font-size:20px;line-height:1.2;letter-spacing:-.035em}
+h3{font-size:16px;line-height:1.32;letter-spacing:-.02em}
+p{font-size:15px;line-height:1.52}
+small,.sub{font-size:13px;color:var(--sub);line-height:1.4}
+.kicker{font-size:11px;letter-spacing:.105em;text-transform:uppercase;font-weight:750;color:var(--sub)}
+.title{margin:4px 0 18px}
+.tag,.circle,.ico{background:#e4eae1;border-radius:99px;min-width:44px;min-height:44px;justify-content:center;flex-shrink:0;gap:6px;font-size:13px;font-weight:650;padding:0 12px}
+.ico,.circle{padding:0;width:44px;height:44px}
+.ico{border-radius:14px;background:var(--mint)}
+svg{display:block;flex-shrink:0}
+.hero{border-radius:25px;background:var(--deep);color:white;padding:20px;position:relative;overflow:hidden;isolation:isolate}
+.hero .sub,.hero .kicker,.hero small{color:#c3d9cf}
+.hero .ico{background:#ffffff17;color:var(--lime)}
+.hero .hint{color:var(--lime);font-size:13px;font-weight:650}
+.hero h2{font-size:22px}
+.hero p{color:#d9e9e0}
+.contours{position:absolute;z-index:-1;right:-80px;top:-98px;width:280px;height:275px;opacity:.75;pointer-events:none}
+.number{font-size:48px;letter-spacing:-.065em;line-height:1.13;font-weight:650;margin:10px 0 6px}
+.number span{font-size:18px;letter-spacing:-.025em;font-weight:500;opacity:.78}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin:14px 0 17px}
+.week div{display:grid;gap:4px}
+.week i{display:block;border-radius:3px;height:7px;background:#386058}
+.week .yes{background:var(--lime)}
+.week .half{background:linear-gradient(to right,var(--lime) 50%,#386058 50%)}
+.week small{font-size:11px;font-weight:550}
+.action{background:var(--deep);color:white;gap:9px;border-radius:15px;min-height:52px;width:100%;justify-content:center;font-weight:650;font-size:15px;padding:10px 13px;line-height:1.25}
+.action.alt{background:#e4ebe2;color:var(--ink)}
+.hero .action,.bright{background:var(--lime);color:var(--ink)}
+.action+.action,.gap{margin-top:12px}
+.section{margin:21px 0 10px}
+.link{font-size:13px;font-weight:650;color:#28604c;min-height:44px;margin:-8px 0;padding:0 3px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.card,.row,.tile{background:white;border-radius:20px;padding:16px;border:1px solid #e8ebe4}
+.card+.card,.row+.row,.row+.card,.card+.row{margin-top:9px}
+.tile{text-align:left;min-width:0;padding:14px;position:relative;overflow:hidden}
+.tile .line{font-weight:600;font-size:14px;gap:7px}
+.tile b{font-size:25px;letter-spacing:-.045em;font-weight:650;display:block;margin:8px 0}
+.tile b small{font-weight:500;letter-spacing:-.01em}
+.tile svg.plot{width:100%;height:35px}
+.row{text-align:left;width:100%;padding:13px}
+.row .words{flex:1;min-width:0}
+.row strong,.row small{display:block}
+.row strong{font-weight:650;font-size:15px;line-height:1.35;margin-bottom:3px}
+.row small{font-size:13px}
+.big{font-size:26px;letter-spacing:-.045em;font-weight:650;line-height:1.25}
+.tabs{background:#e4eae1;border-radius:15px;padding:4px;margin:12px 0}
+.tabs button{flex:1;border-radius:12px;font-size:14px;font-weight:600;padding:0 6px}
+.tabs .chosen{background:white;box-shadow:0 1px 3px #12372d0d}
+.pad{padding-top:13px}
+.notes{padding:14px 2px}
+nav{position:fixed;z-index:3;bottom:0;left:50%;transform:translateX(-50%);max-width:470px;width:100%;background:#fff;border-top:1px solid var(--edge);padding:8px 8px max(9px,env(safe-area-inset-bottom));justify-content:space-around;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #223c2d07}
+nav button{display:grid;place-items:center;font-size:11.5px;gap:3px;flex:1;color:#51655f;min-height:51px}
+nav button.on{color:var(--deep);font-weight:750}
+nav .on svg{stroke-width:2.4}
+.navplus{width:48px;height:48px;justify-content:center;border-radius:16px;background:var(--deep);color:var(--lime)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;min-height:59px}
+.switch+.switch{border-top:1px solid var(--edge)}
+.track{background:#dce2dc;flex-shrink:0;width:45px;padding:3px;border-radius:26px}
+.track:after{content:'';width:20px;height:20px;display:block;background:white;border-radius:50%}
+.switch[aria-checked=true] .track{background:#22604b}
+.switch[aria-checked=true] .track:after{margin-left:auto}
+table{width:100%;font-size:13px;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:9px 2px}tr+tr,tbody{border-top:1px solid #e7ebe6}
+th{font-size:12px;color:var(--sub)}
+summary{font-weight:650;font-size:14px;padding:8px 0;min-height:44px}
+.check{color:#326147;font-size:13px;font-weight:600}
+dialog{margin:auto auto 0;width:100%;max-width:470px;max-height:93dvh;overflow:auto;padding:16px 20px max(25px,env(safe-area-inset-bottom));border:0;border-radius:26px 26px 0 0;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#0b262162}
+dialog .between{margin-bottom:12px}
+#message{background:var(--ink);color:white;border-radius:14px;max-width:360px;width:84%;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));padding:13px 16px;text-align:center;font-size:14px;z-index:6}
+#message:empty{display:none}
+pre{line-height:1.5;font-family:inherit;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.sheet{padding:18px;border-radius:20px;background:white}
+.sheet h3{margin:9px 0 4px}
+.sheet p+p{margin-top:8px}
+.spacer{height:14px}
+.appear{animation:appear .16s ease-out}
+dialog[open]{animation:enter .21s ease-out}
+@keyframes appear{from{opacity:.3;transform:translateY(6px)}}
+@keyframes enter{from{opacity:.3;transform:translateY(20px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:360px){main{padding-inline:14px}.hero{padding:17px}.number{font-size:41px}.tile{padding:10px}.tile b{font-size:22px}.tag{font-size:12px;padding-inline:10px}.stamp{font-size:11px}.mark{font-size:14px;gap:5px}header .line{gap:6px}.stamp{gap:4px}.tag svg{display:none}table{font-size:12px}}
+@media(max-width:300px){.duo{grid-template-columns:1fr}header,.title,.between{flex-wrap:wrap}.week{gap:2px}nav{padding-inline:0}nav button{font-size:10px}}
+@media(min-width:600px){.frame{box-shadow:0 0 80px #1b47351c}body{background:radial-gradient(ellipse at 20% 15%,#eef2de,transparent 65%),#dce6dd;background-attachment:fixed}main{padding-top:24px}dialog{margin:auto;border-radius:26px}}
+</style></head>
+<body>
+<div class="frame"><main>
+<header><div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#103d36"/><path fill="none" stroke="#d0fb79" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M7 11l7 12L25 8M16 10l-2 3"/></svg>PULSO</div><div class="line"><span class="stamp">Demo · Datos ficticios</span><button class="circle" data-do="settings" aria-label="Opciones de la demo" id="settings"></button></div></header>
+<div id="screen"></div></main><nav aria-label="Principal"></nav></div>
+<dialog id="modal" aria-labelledby="sheet-title"></dialog><div id="message" role="status"></div>
+<script>
+'use strict';
+const paths={
+  settings:'M3 6h6m4 0h8M3 18h11m4 0h3M9 3v6m7 6v6M3 12h2m4 0h12M6 9v6',
+  home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
+  heart:'M20 5c-2.6-2.6-6.1-1.5-8 1C10.1 3.5 6.6 2.4 4 5c-4 4 0 10 8 16 8-6 12-12 8-16z',
+  plus:'M5 12h14M12 5v14',
+  plan:'M4 5h16v16H4z M4 10h16M8 3v4M16 3v4M8 15h3M15 15h1',
+  report:'M6 3h8l4 4v14H6z M14 3v5h4M9 12h6M9 16h5',
+  moon:'M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z',
+  gym:'M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12',
+  meal:'M4 3v5q0 3 3 3t3-3V3M7 3v18M19 3v18M19 3c-4 1-5 7-5 10h5',
+  next:'M9 6l6 6-6 6',
+  arrow:'M4 12h16m-6-6 6 6-6 6',
+  close:'M6 6l12 12M6 18 18 6',
+  check:'M4 12l5 5L20 6',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+  pulse:'M2 12h5l3-7 4 14 3-7h5',
+  reset:'M3 11a9 9 0 1 1 2 7M3 5v6h6',
+  drop:'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z',
+  scale:'M4 4h16v16H4zM8 9q4-4 8 0M12 12l2-3',
+  bag:'M5 8h14l1 13H4zM9 9V6a3 3 0 0 1 6 0v3'
+};
+const icon=(key,size=21)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
+const $=s=>document.querySelector(s), modal=$('#modal');
+$('#settings').innerHTML=icon('settings',19);
+const contours=`<svg viewBox="0 0 270 270" class="contours" aria-hidden="true">${Array.from({length:17},(_,i)=>`<path transform="rotate(${6*i} 148 142) translate(${i*2} 0)" d="M42 135C42 85 114 96 140 36S255 10 233 108 184 268 144 223 41 214 42 135Z" fill="none" stroke="#94c4a6" stroke-opacity=".25" stroke-width="1"/>`).join('')}</svg>`;
+const action=(text,doit,kind='',ic='arrow')=>`<button class="action ${kind}" data-do="${doit}">${text}${ic?icon(ic,19):''}</button>`;
+const link=(label,doit)=>`<button class="link" data-do="${doit}">${label}</button>`;
+const row=(ic,title,sub,doit)=>`<button class="row" data-do="${doit}"><span class="ico">${icon(ic)}</span><span class="words"><strong>${title}</strong><small>${sub}</small></span>${icon('next',17)}</button>`;
+const title=(h,sub,right='')=>`<div class="between title"><div><div class="kicker">${sub}</div><h1 tabindex="-1">${h}</h1></div>${right}</div>`;
+const section=(s,r='')=>`<div class="between section"><h2>${s}</h2>${r}</div>`;
+const tabs=(labels,cmd,selected)=>`<div class="tabs">${labels.map((l,i)=>`<button class="${i===selected?'chosen':''}" aria-pressed="${i===selected}" data-do="${cmd}${i}">${l}</button>`).join('')}</div>`;
+const all=[[118,76],[116,74],[120,74],[118,72],[117,73],[115,71],[119,73],[117,71],[120,76],[118,74],[121,75],[119,73],[116,74],[114,72],[118,74],[116,72],[117,74],[115,72],[119,74],[117,72],[118,76],[116,74],[120,76],[118,74],[118,74],[116,72],[119,75],[117,73]];
+const initial=()=>({page:'home',n:26,tab:0,late:false,short:false,alt:false,eaten:false,sets:0,include:[true,true,false],goal:0});
+let s=initial(),timer;
+const avg=()=>[0,1].map(i=>(all.slice(0,s.n).reduce((total,a)=>total+a[i],0)/s.n).toFixed(1)).join('/');
+const days='LMXJVSD'.split('');
+function week(){
+  return `<div class="week" role="img" aria-label="${Math.floor(s.n/2)} de 14 sesiones completas de mañana y noche">${days.map((d,i)=>`<div><small>${d}</small>${[0,2].map(j=>`<i class="${s.n-i*4-j>=2?'yes':s.n-i*4-j===1?'half':''}"></i>`).join('')}</div>`).join('')}</div>`;
+}
+const bpTable=()=>`<table aria-label="Lecturas de presión en mmHg"><thead><tr><th>Día</th><th>Mañana</th><th>Noche</th></tr></thead><tbody>${days.map((d,i)=>`<tr><td>${d}</td>${[0,2].map(j=>`<td>${all.slice(0,s.n).slice(i*4+j,i*4+j+2).map(a=>a.join('/')).join(' · ')||'Pendiente'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const nums={sleep:[397,411,382,426,390,458,432],pulse:[65,64,66,62,64,61,63],weight:[82.1,82.2,81.9,82,82.4,81.8,82.1]};
+const display=(n,k)=>k==='sleep'?Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')+' min':n+(k==='pulse'?' lpm':' kg');
+function plot(k){
+  const a=nums[k],lo=Math.min(...a),hi=Math.max(...a), y=x=>29-(x-lo)/(hi-lo)*22;
+  const points=a.map((v,i)=>`${4+22*i},${y(v)}`).join(' ');
+  return `<svg class="plot" viewBox="0 0 140 36" width="100%" preserveAspectRatio="none" aria-hidden="true"><path d="M4 33L${points}L136 33Z" fill="${k==='sleep'?'#ece9fa':'#e2f0e6'}"/><polyline points="${points}" stroke="${k==='sleep'?'#7565b6':'#267652'}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" fill="none"/>${a.map((v,i)=>`<circle cx="${4+22*i}" cy="${y(v)}" r="1.7" fill="#1b493e"/>`).join('')}</svg>`;
+}
+const signals=()=>`<div class="duo"><button class="tile" data-do="sleep"><span class="line">${icon('moon',18)} Sueño</span><b>7 h 12 <small>min</small></b>${plot('sleep')}</button><button class="tile" data-do="pulse"><span class="line">${icon('pulse',18)} En reposo</span><b>63 <small>lpm</small></b>${plot('pulse')}</button></div>`;
+const goals=[
+ ['Conservar fuerza','Compara repeticiones con la misma carga y revisa cómo te sientes al final del turno.'],
+ ['Reducir grasa','Revisa la tendencia de peso, cintura, energía y fuerza. Un solo pesaje no cambia el plan.'],
+ ['Ganar músculo','Revisa dos sesiones comparables y tu recuperación antes de progresar la carga.'],
+ ['Subir de peso','Evalúa tolerancia y regularidad de las comidas. Si has perdido peso sin querer, consulta a un profesional antes de avanzar.'],
+ ['Mantener peso','Compara semanas equivalentes y ajusta horarios según el turno.']
+];
+const dish=()=>s.alt?'Tacos de frijol y aguacate':'Pollo con arroz y verduras';
+const duration=()=>s.short?15:35;
+const moves=()=>s.short?['Sentadilla','Remo']:['Sentadilla','Remo','Press de pecho','Puente de glúteos'];
+function home(){
+ return title('Hoy','Domingo 7 de junio',`<button class="tag" data-do="shift">${icon('clock',16)}${s.late?'Turno largo':'Mi turno'}</button>`)+
+ `<div class="hero">${contours}<div class="between"><span class="kicker">Presión arterial</span><span class="hint">Día 7 de 7</span></div><div class="number">${s.n} <span>de 28 lecturas</span></div><p>${s.n===28?'Semana completa. Revisa el promedio.':s.n===27?'Falta la segunda toma de esta noche.':'Solo falta la sesión de esta noche.'}</p>${week()}${s.n===28?action('Ver informe','report'):action(s.n===27?'Continuar sesión':'Registrar presión','measure')}</div>`+
+ section('Tus señales',link('Ver salud','health'))+signals()+section('Tu jornada',link('Ver plan','plan'))+
+ row('meal',dish(),s.eaten?'Cena registrada':(s.late?'21:00':'19:30')+' · Cena preparada','food')+
+ row('gym',s.sets>=moves().length?'Sesión terminada':'Fuerza · Cuerpo completo',duration()+' min · '+(s.sets?s.sets+' bloques hechos':'Mancuernas y banco'),'gym');
+}
+function health(){
+ return title('Salud','Últimos 7 días')+`<div class="hero">${contours}<div class="kicker">Presión · Media ${s.n<28?'parcial':'semanal'}</div><div class="number" style="font-size:38px">${avg()} <span>mmHg</span></div><p>${s.n}/28 lecturas · ${Math.floor(s.n/2)}/14 sesiones completas</p><div class="spacer"></div>${action('Ver lecturas','table')}</div>`+section('Últimos registros')+signals()+`<div class="gap"></div>`+row('scale','Peso · 82.1 kg','Báscula · 7 días registrados','weight')+row('drop','Laboratorios','Cómo conservar un resultado','labs')+row('report','Preparar informe','Elegir qué incluir','report')+row('heart','Cuándo pedir ayuda','Guía para adultos · EE. UU.','help');
+}
+
+function plan(){
+ const head=title('Plan','Domingo 7 de junio',`<button class="tag" data-do="shift">${s.late?'Turno largo':'Mi turno'}</button>`)+tabs(['Comida','Entreno'],'tab',s.tab);
+ if(!s.tab)return head+`<div class="hero">${contours}<div class="between"><span class="kicker">Cena · ${s.late?'21:00':'19:30'}</span>${icon('meal')}</div><h2 class="pad">${dish()}</h2><p class="pad">${s.eaten?'1 porción registrada':s.alt?'10 min · Para llevar':'5 min · Para recalentar'}</p><div class="spacer"></div>${action(s.eaten?'Deshacer registro':'Ya comí una porción','eat','',s.eaten?'reset':'check')}</div><div class="gap"></div>`+
+ (s.eaten?'':row('reset','Cambiar la cena','Comparar ingredientes y tiempo','swap'))+row('bag','Ingredientes y compra','Para 2 porciones · Descontar despensa','shop')+
+ section('Meta de la semana')+row('scale',goals[s.goal][0],'Comparar objetivos','goals')+'<p class="notes">'+goals[s.goal][1]+'</p>'+`<p class="notes sub">La demo usa ejemplos ficticios. Los platos son ilustrativos.</p>`;
+ const done=s.sets>=moves().length;
+ return head+`<div class="hero">${contours}<div class="kicker">Fuerza · Cuerpo completo</div><div class="number">${duration()} <span>minutos</span></div><p>${s.sets} de ${moves().length} bloques · Mancuernas y banco</p><div class="spacer"></div>${action(done?'Ver resumen':s.sets?'Continuar sesión':'Empezar sesión','session')}</div>`+
+ (s.sets===0?tabs(['Completa · 35 min','Breve · 15 min'],'dur',+s.short):'')+section('Movimientos')+moves().map((m,i)=>`<div class="row"><div class="ico">${i<s.sets?icon('check'):i+1}</div><div class="words"><strong>${m}</strong><small>${i<s.sets?'Completado':'2 series · 8 repeticiones'}</small></div></div>`).join('')+`<p class="sub notes">${s.short?'Se mantienen el calentamiento, la sentadilla y el remo. Los otros dos movimientos se omiten.':'El tiempo incluye calentamiento y pausas.'}</p>`;
+}
+function reportText(){
+ const [bp,sleep,pulse]=s.include;
+ return ['DEMO · DATOS FICTICIOS · Días 1 a 7',
+ ...(bp?[`Presión en casa · Media ${s.n<28?'parcial':'semanal'} de ${s.n} de 28 lecturas. ${avg()} mmHg. Día 1 incluido. Captura manual.${s.n<28?' Falta completar la última noche.':''}`,
+ ...days.map((d,i)=>`Día ${i+1} · ${[0,2].map((j,p)=>(p?'Noche ':'Mañana ')+(all.slice(0,s.n).slice(i*4+j,i*4+j+2).map(a=>a.join('/')).join(' y ')||'sin registro')).join(' · ')}`)]:[]),
+ ...(sleep?['Sueño · 7 noches de reloj · Mediana 6 h 51 min. Última noche 7 h 12 min.']:[]),
+ ...(pulse?['Pulso en reposo · 7 días de reloj · Mediana 64 lpm. Último día 63 lpm.']:[]),
+ 'Sin periodo previo comparable. Síntomas sin registrar.',
+ 'Explica en español en un máximo de 90 palabras qué se observa, qué conviene vigilar y cuál es el próximo paso. Usa las cifras y la cobertura. Distingue hechos de hipótesis. No diagnostiques ni cambies tratamientos.'].join('\n');
+}
+function report(){
+ const data=[['Presión arterial',s.n+'/28 lecturas · '+avg()+' mmHg'],['Sueño','7 noches · Mediana de 6 h 51 min'],['Pulso en reposo','7 días · Mediana de 64 lpm']];
+ const cnt=s.include.filter(Boolean).length;
+ return title('Informe','Últimos 7 días')+`<div class="hero">${contours}<div class="kicker">Resumen para chat</div><h2 class="pad">¿Qué conviene vigilar?</h2><p class="pad">Elige qué compartir. Tu informe se prepara en este dispositivo.</p></div>`+
+ section('Incluir',`<span class="sub">${cnt} de 3</span>`)+`<div class="card" style="padding-block:6px">${data.map(([l,v],i)=>`<button role="switch" aria-checked="${s.include[i]}" class="switch" data-do="toggle${i}"><span><strong>${l}</strong><br><small>${v}</small></span><span class="track"></span></button>`).join('')}</div><p class="notes sub">Sin nombre, notas, ubicaciones ni horas exactas. La demo solo permite copiar datos ficticios.</p>`+(cnt?action('Ver informe completo','preview'):`<p>Elige al menos una sección.</p>`)+`<div class="gap"></div>`+row('report','Para consulta','Ver una muestra con el detalle elegido','doctor');
+}
+function render(reset=true,focus=''){
+ const screen=$('#screen');
+ screen.innerHTML=({home,health,plan,report})[s.page]();
+ if(reset){screen.classList.remove('appear');void screen.offsetWidth;screen.classList.add('appear');window.scrollTo(0,0)}
+ $('nav').innerHTML=[['home','Hoy','home'],['health','Salud','heart'],['plus','Registrar','plus'],['plan','Plan','plan'],['report','Informe','report']].map(([k,label,i])=>`<button aria-label="${label}" ${s.page===k?'aria-current="page" class="on"':''} data-do="${k}">${k==='plus'?`<span class="navplus">${icon(i,25)}</span>`:icon(i)+label}</button>`).join('');
+ if(focus)document.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
+}
+function sheet(name,html){
+ modal.innerHTML=`<div class="between"><h2 id="sheet-title">${name}</h2><button class="circle" aria-label="Cerrar" data-do="close">${icon('close')}</button></div>${html}`;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+ modal.querySelector('button').focus({preventScroll:true});
+}
+function note(msg){
+ clearTimeout(timer);$('#message').textContent=msg;
+ timer=setTimeout(()=>$('#message').textContent='',3000);
+}
+function measure(){
+ if(s.n===28)return handle('table');
+ if(s.n===27)return handle('wait');
+ sheet('Última sesión',`<div class="sheet"><div class="kicker">Día 7 · Noche</div><h3>Antes de empezar</h3><p>Evita café, tabaco y ejercicio durante los 30 minutos previos. Vacía la vejiga.</p><p>Descansa sentado al menos 5 minutos en silencio, con espalda apoyada, pies en el piso y brazo descubierto a la altura del corazón.</p></div><p class="sub notes">La demo simula los tiempos y usa lecturas ficticias. No mide la presión.</p>${action('Simular 5 min de reposo','first')}${action('Cuándo pedir ayuda','help','alt','') }`);
+}
+function session(){
+ const done=s.sets===moves().length;
+ sheet(done?'Sesión completada':moves()[s.sets],`<div class="hero"><div class="kicker">Entreno de muestra · ${duration()} min</div><div class="number">${done?s.sets*2:2} <span>series</span></div><p>${done?'Completaste '+s.sets+' movimientos.':'8 repeticiones por serie. La demo avanza por bloques.'}</p></div><div class="spacer"></div>${action(done?'Volver al plan':'Simular bloque completo',done?'gym':'set','','check')}${done?action('Reiniciar entrenamiento','restart','alt','reset'):action('Pausar y salir','gym','alt','')}`);
+}
+async function handle(k){
+ if(['home','health','plan','report','food','gym'].includes(k)){
+  modal.close();
+  s.page=['food','gym'].includes(k)?'plan':k;
+  if(k==='food'||k==='gym')s.tab=+(k==='gym');
+  render();$('h1').focus({preventScroll:true});return;
+ }
+ if(/^goal[0-4]$/.test(k)){s.goal=+k.slice(-1);modal.close();render(false,'goals');note('Objetivo de muestra actualizado');return}
+ if(k.startsWith('toggle')){const i=+k.slice(-1);s.include[i]=!s.include[i];render(false,k);return}
+ if(k.startsWith('tab')||k.startsWith('dur')){if(k.startsWith('tab'))s.tab=+k[3];else s.short=k==='dur1';render(false,k);return}
+ if(nums[k]){
+   const name={sleep:'Sueño',pulse:'Pulso en reposo',weight:'Peso'}[k],a=nums[k];
+   sheet(name,`<div class="sheet"><div class="kicker">Último registro · 7 días disponibles</div><h2 class="pad">${display(a[6],k)}</h2><div class="pad">${plot(k)}</div><p class="sub">Mediana · ${display([...a].sort((x,y)=>x-y)[3],k)} · ${k==='weight'?'Báscula':'Reloj'}</p><details class="pad"><summary>Ver los siete valores</summary>${a.map((v,i)=>`<p>Día ${i+1} · ${display(v,k)}</p>`).join('')}</details></div><p class="notes">${k==='pulse'?'El mínimo de 51 lpm a las 03:18 coincide con un intervalo de sueño registrado. Se muestra aparte del pulso en reposo.':'Todavía faltan días para comparar con una referencia personal de 28 días.'}</p>${action('Volver','close','alt','')}`);return;
+ }
+ switch(k){
+ case 'close':modal.close();break;
+ case 'settings':sheet('VIGORIX Pulso',`<div class="sheet"><h3>Maqueta interactiva</h3><p>Prueba una semana ficticia. Puedes terminar la sesión de presión, cambiar una cena, recortar el entrenamiento y preparar un informe.</p><p>Todo se reinicia al recargar. No se leen datos personales ni se contacta a servicios de salud o de IA.</p></div><div class="spacer"></div>${action('Reiniciar demo','reset','alt','reset')}`);break;
+ case 'reset':s=initial();handle('home');break;
+ case 'plus':sheet('Registro de muestra',row('heart','Presión',s.n===28?'Revisar la semana':'Continuar el seguimiento','measure')+row('meal','Comida','Revisar la porción de la cena','food')+row('gym','Entreno','Abrir sesión de fuerza','gym')+row('scale','Peso','Consultar mediciones de ejemplo','weight'));break;
+ case 'shift':
+ sheet(s.late?'Volver al turno habitual':'Se alargó el turno',`<div class="sheet"><h3>Cena</h3><p>${s.eaten?'Ya registrada. Se conserva.':s.late?'De 21:00 a 19:30.':'De 19:30 a 21:00.'}</p><h3>Entreno</h3><p>${s.sets?'Se respeta la sesión iniciada.':s.late?'Restaurar la sesión de 35 min.':'Usar la versión de 15 min con sentadilla y remo. No se acumulan series para mañana.'}</p><h3>Presión</h3><p>Se mantienen los horarios de medición.</p></div><div class="spacer"></div>${action(s.late?'Restaurar jornada':'Aplicar cambios','shiftApply')}`);break;
+ case 'shiftApply':s.late=!s.late;if(!s.sets)s.short=s.late;modal.close();render();note('Jornada actualizada');break;
+ case 'measure':measure();break;
+ case 'first':case 'second':
+ sheet(k==='first'?'Primera lectura':'Segunda lectura',`<div class="hero"><div class="kicker">Tensiómetro de brazo · Ejemplo</div><div class="number">${all[s.n].join('/')} <span>mmHg</span></div><p>Valores de muestra, solo para recorrer la interfaz.</p></div><div class="spacer"></div>${action('Guardar lectura ficticia','saveBP') }${action('Cuándo pedir ayuda','help','alt','')}`);break;
+ case 'saveBP':
+ if(s.n<28)s.n++;render();
+ if(s.n===27)handle('wait');
+ else sheet('Semana completa',`<div class="hero">${contours}<div class="kicker">Media de 28 lecturas</div><div class="number" style="font-size:38px">${avg()} <span>mmHg</span></div>${week()}${action('Preparar informe','report')}</div><div class="spacer"></div>${action('Ver las 14 sesiones','table','alt','')}`);break;
+ case 'wait':sheet('Entre lecturas',`<div class="hero"><div class="kicker">Primera lectura guardada · 119/75</div><div class="number">01:00</div><p>En una medición real, espera al menos un minuto en silencio antes de repetir.</p></div><div class="spacer"></div>${action('Simular el minuto completo','second')}${action('Cuándo pedir ayuda','help','alt','')}`);break;
+ case 'help':sheet('Cuándo pedir ayuda',`<div class="sheet"><h3>Emergencia en EE. UU.</h3><p>Ante una emergencia llama al 911. Si la presión actual supera 180 de sistólica o 120 de diastólica y hay dolor de pecho o espalda, falta de aire, debilidad, entumecimiento, cambios visuales o dificultad para hablar, llama al 911 de inmediato. No esperes otra toma.</p><p>Sin esos síntomas ni otros nuevos preocupantes, repite después de al menos un minuto. Si sigue en ese rango, contacta de inmediato a un profesional de salud.</p><p class="sub">Guía de la American Heart Association para adultos fuera de embarazo y posparto. La demo no vigila tu salud.</p></div>`);break;
+ case 'table':sheet('Presión · 7 días',`<div class="sheet"><h3>${avg()} mmHg · ${s.n}/28</h3><p class="sub">Promedio ${s.n<28?'parcial':''} con el primer día incluido.</p>${bpTable()}</div><div class="spacer"></div>${s.n<28?action('Continuar sesión','measure'):action('Preparar informe','report')}${action('Cuándo pedir ayuda','help','alt','')}`);break;
+ case 'labs':sheet('Resultados de laboratorio',`<div class="sheet"><h3>Guarda el resultado original</h3><p>Fecha, nombre de la prueba, valor, unidad y referencia del laboratorio. Si cambia el método, la comparación se suspende hasta revisarlo.</p><p>La demo no admite archivos ni datos personales.</p></div>`);break;
+ case 'eat':s.eaten=!s.eaten;render(false,'eat');note(s.eaten?'Una porción registrada':'Registro deshecho');break;
+ case 'swap':sheet('Cambiar la cena',`<div class="sheet"><div class="kicker">Ahora</div><h3>${dish()}</h3><div class="kicker pad">Alternativa</div><h3>${s.alt?'Pollo con arroz y verduras':'Tacos de frijol y aguacate'}</h3><p>${s.alt?'5 minutos · Requiere microondas':'10 minutos · Sin microondas'}</p><p>Se actualizará la lista de esta cena. El resto de la semana seguirá igual.</p></div><div class="spacer"></div>${action('Usar alternativa','alt')}`);break;
+ case 'alt':s.alt=!s.alt;modal.close();render();note('Cena y compra actualizadas');break;
+ case 'shop':sheet('Compra para dos porciones',`<div class="sheet"><h3>${dish()}</h3><p>${s.alt?'4 tortillas · 300 g de frijoles cocidos · 1 aguacate · 2 jitomates':'300 g de pollo crudo · 120 g de arroz crudo · 300 g de verduras · 1 limón'}</p><h3>Ya tienes</h3><p>${s.alt?'2 tortillas y 1 aguacate':'120 g de arroz y 1 limón'}</p><h3>Por comprar</h3><p>${s.alt?'2 tortillas, 300 g de frijoles cocidos y 2 jitomates.':'300 g de pollo crudo y 300 g de verduras.'}</p></div>`);break;
+ case 'goals':sheet('Objetivo de muestra',goals.map(([n,t],i)=>row(i===s.goal?'check':'scale',n,t,'goal'+i)).join('')+'<p class="notes sub">Solo cambia el objetivo de la demo. Para proponer calorías hacen falta el perfil, la actividad y el peso medido. El seguimiento por porciones seguirá disponible.</p>');break;
+ case 'session':session();break;
+ case 'set':s.sets=Math.min(moves().length,s.sets+1);render();session();break;
+ case 'restart':s.sets=0;handle('gym');break;
+ case 'doctor':case 'preview':{
+ const doc=k==='doctor';
+ if(!s.include.some(Boolean)){note('Selecciona al menos una sección');break}
+ sheet(doc?'Muestra para consulta':'Vista previa',`<div class="sheet"><pre id="copytext"></pre></div><p class="notes sub">${doc?'El PDF se habilitará en la app.':'Copia solo si quieres llevar el ejemplo al portapapeles. No se enviará nada automáticamente.'}</p>${action(doc?'Volver':'Copiar para chat',doc?'close':'copy','','')}`);
+ $('#copytext').textContent=doc?reportText().split('\n').slice(0,-1).join('\n'):reportText();break;
+ }
+ case 'copy':
+ try{await navigator.clipboard.writeText($('#copytext').textContent);modal.close();note('Texto ficticio copiado')}
+ catch{const r=document.createRange();r.selectNodeContents($('#copytext'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);modal.querySelector('.notes').textContent='Texto seleccionado. Usa Copiar en el menú de tu dispositivo.'}break;
+ }
+}
+document.addEventListener('click',e=>{const btn=e.target.closest('[data-do]');if(btn)handle(btn.dataset.do)});
+render();
+</script></body></html>
