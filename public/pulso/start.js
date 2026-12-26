@@ -35,12 +35,12 @@ export function starters(ctx,v,step,storage){
  </div>
  <div class="card stack">
  ${check('meals',t('Organizar mis comidas','Plan my meals'),true)}
- <div class="stack" id="meal-options" ${v.meals===false?'hidden':''}>
- <label>${t('Meta diaria · kcal (opcional)','Daily goal · kcal (optional)')}${amount('target',1,99999)}</label>
- <div class="stack" id="target-options" ${v.target?'':'hidden'}><small>${targetNote(t)}</small>${check('checked',safetyCheck(t))}<small>${t('Sin confirmar, tendrás recetas sin ajuste de calorías.','Without confirmation, recipes keep their original portions.')}</small></div>
+ <fieldset class="stack meal-options" id="meal-options" ${v.meals===false?'hidden disabled':''}>
+ <label>${t('Meta diaria · kcal (opcional)','Daily goal · kcal (optional)')}${amount('target',1500,4000)}</label>
+ <div class="stack" id="target-options" ${v.target?'':'hidden'}><small>${t('El generador admite de 1,500 a 4,000 kcal.','Planner range is 1,500 to 4,000 kcal.')} ${targetNote(t)}</small>${check('checked',safetyCheck(t))}<small>${t('Sin confirmar, tendrás recetas sin ajuste de calorías.','Without confirmation, recipes keep their original portions.')}</small></div>
  <details><summary>${t('Preferencias de comida','Meal preferences')}</summary>
  ${check('quick',t('Platillos rápidos','Quick meals'))}${check('chicken',t('Prefiero pollo','Prefer chicken'))}${check('noAdded',t('Sin azúcares añadidos','No added sugars'))}
- </details></div></div>
+ </details></fieldset></div>
  ${storage?submit(t('Guardar mi perfil','Save my profile')):''}
  <div class="between wrap">${link(t('Volver','Back'),'backStart')}<button class="link" type="submit" value="temporary">${t('Usar sin guardar','Use without saving')}</button></div>
  </form>`

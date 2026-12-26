@@ -259,7 +259,7 @@ export function create(ctx) {
     const title=t('Salud','Health')
     const all=typeList(t)
     const latest=new Map()
-    for(const r of ctx.d.obs) if(!latest.has(r.type)||compare(latest.get(r.type),r)<0)latest.set(r.type,r)
+    for(const r of ctx.d.obs) if(!latest.has(r.type)||compare(latest.get(r.type),r)<=0)latest.set(r.type,r)
     const list=Object.keys(all).filter(k=>k!=='bp' && !hidden.includes(k))
     const groups=[list.filter(k=>latest.has(k)),list.filter(k=>!latest.has(k))]
     const recent=type=>{
@@ -648,7 +648,7 @@ export function create(ctx) {
     const value=type==='sleep'?+values.hours*60 + +values.minutes:Number(values.value)
     if(!Number.isFinite(value)||Math.abs(value)>1e9 || (type!=='sleep' && !String(values.value??'').trim()))return null
     if(type!=='lab' && (value<0 || (value===0 && !['energy','steps'].includes(type))))return null
-    const sec=live?now.getSeconds():(existing?.time===time && existing?.date===date ? existing.sec||0 : 0)
+    const sec=(live||(!existing&&type==='weight'&&date===today()&&time===clock(now)))?now.getSeconds():(existing?.time===time && existing?.date===date ? existing.sec||0 : 0)
     const status=['excluded','review'].includes(values.status)?values.status:'ok'
     const text=name=>String(values[name]??'').trim().slice(0,70)
     const r={type,date,time,sec,value,unit:units[type],status,note:String(values.note||'').trim().slice(0,240)}

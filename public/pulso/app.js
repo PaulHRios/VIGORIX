@@ -3,7 +3,7 @@ let answers={},step=1
 import {icon} from './icons.js'
 import {uid,seal,keys,snapshot,openVault,parse} from './vault.js'
 import {create as health} from './health.js'
-import {create as food} from './food.js'
+import {create as food,firstWeek} from './food.js'
 import {create as training} from './training.js'
 import {create as reports} from './reports.js'
 import {create as transfer} from './transfer.js'
@@ -123,7 +123,7 @@ async function auth(key,v){
  }else if(key==='new'){
   if(v.password!==v.again||v.password.trim().length<10)return toast(t('Comprueba ambas claves y usa al menos 10 caracteres.','Check both passphrases and use at least 10 characters.'))
   if(rev)return
-  const access=await keys(v.password),data=ctx.d||populate(blank(),answers,ctx)
+  const access=await keys(v.password),data=ctx.d||initialProfile()
   const box=await seal(JSON.stringify(data),access)
   await snapshot(box,null);token=access;ctx.d=data;rev=box.rev
   navigator.storage?.persist?.().catch(()=>{})
@@ -141,7 +141,7 @@ function render(top=false){
  const d=ctx.d
  if(d.lateDate!==today())d.late=false
  const training=ui.page==='training'
- header.innerHTML=`<button type="button" data-a="go.home">${mark}</button><div class="line">${token?round('lock',t('Bloquear','Lock'),'lock'):link(t('Temporal','Temporary'),'create')}${round('settings',t('Perfil y datos','Profile and data'),'go.settings')}</div>`
+ header.innerHTML=`<button type="button" data-a="go.home">${mark}</button><div class="line">${token?round('lock',t('Bloquear','Lock'),'lock'):link(t('Temporal','Temporary'),'create')}${`<button class="pill" data-a="go.settings">${icon('settings')} ${t('Perfil','Profile')}</button>`}</div>`
  nav.hidden=false;nav.setAttribute('aria-label',t('Principal','Main'))
  nav.innerHTML=[['home',t('Hoy','Today'),'home'],['health',t('Salud','Health'),'heart'],['plus',t('Registrar','Record'),'plus'],['food',t('Comida','Meals'),'meal'],['report',t('Informe','Report'),'report']].map(([key,label,ic])=>`<button type="button" aria-label="${label}" data-a="${ic==='plus'?'quick':'go.'+key}" ${key===ui.page?'class="on" aria-current="page"':''}>${ic==='plus'?`<span class="add">${icon('plus')}</span>`:icon(ic)+label}</button>`).join('')
  const prefix=training?`<div class="between"><h1>${t('Ejercicio','Exercise')}</h1>${modules.p.shiftButton()}</div><div class="between">${link(t('Volver a Hoy','Back to Today'),'go.home')}${link(t('Equipo y nivel','Equipment & level'),'p.workout')}</div>`:''
@@ -168,6 +168,11 @@ function remember(form){
  for(const key of form.querySelectorAll('input[type=checkbox]'))values[key.name]=key.checked
  Object.assign(answers,values)
 }
+function initialProfile(){
+ const d=populate(blank(),answers,ctx)
+ if(d.profile.meals)firstWeek(d,today(),shift)
+ return d
+}
 function begin(data){
  ctx.d=data;answers={};step=1
  confirmed=JSON.stringify(ctx.d);mount();go(entryPage())
@@ -186,7 +191,7 @@ async function perform(k,el,form){
   if(k==='backStart'){remember(screen.querySelector('form'));step=1;return render(true)}
   if(k==='interests'&&!rev){
    remember(form)
-   if(el?.value==='temporary'||!ui.storage)return begin(populate(blank(),answers,ctx))
+   if(el?.value==='temporary'||!ui.storage)return begin(initialProfile())
    return createForm()
   }
   if(k==='lang'){if(!rev)remember(screen.querySelector('form'));ui.lang=ui.lang==='es'?'en':'es';return render()}
@@ -215,7 +220,7 @@ export async function boot(){
  document.addEventListener('input',evt=>{
   const f=evt.target.form
   if(f?.dataset.f!=='interests')return
-  $('#meal-options').hidden=!f.elements.meals.checked
+  $('#meal-options').disabled=$('#meal-options').hidden=!f.elements.meals.checked
   $('#target-options').hidden=!f.elements.target.value
  })
  document.addEventListener('submit',evt=>{evt.preventDefault();const form=evt.target;if(form.dataset.f)perform(form.dataset.f,evt.submitter,form)})

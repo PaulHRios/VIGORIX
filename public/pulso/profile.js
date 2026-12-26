@@ -10,11 +10,11 @@ export function create(ctx){
  const select=(name,title,options,value=profile()[name])=>`<label>${e(title)}<select name="${name}">${Object.entries(options).map(([k,v])=>`<option value="${e(k)}" ${k===String(value??'')?'selected':''}>${e(label(v))}</option>`).join('')}</select></label>`
  const checks=(name,options)=>Object.entries(options).map(([k,v])=>`<label class="check"><input type="checkbox" name="${name}" value="${k}" ${profile()[name]?.includes(k)?'checked':''}>${e(label(v))}</label>`).join('')
  const field=(k,tit,min,max,step=1,value=profile()[k])=>`<label>${e(tit)}<input type="number" inputmode="decimal" name="${k}" min="${min}" max="${max}" step="${step}" value="${e(value??'')}"></label>`
- const goal=()=>label(goals[profile().goal]||goals.general)
+ const goal=()=>label(healthGoals[profile().goal]||goals[profile().goal]||goals.general)
  const types=()=>({sleep:[t('Sueño','Sleep'),'moon','min'],rest:[t('Reposo','Resting HR'),'pulse','lpm'],weight:[t('Peso','Weight'),'scale','kg'],waist:[t('Cintura','Waist'),'scale','cm'],steps:[t('Pasos','Steps'),'steps',''],vo2:['VO₂ máx.','chart','mL/kg/min']})
  const unit=k=>k==='weight'&&profile().unit==='lb'?'lb':k==='waist'&&profile().unit==='lb'?'in':k==='rest'?'bpm':types()[k][2]
  const value=(n,k)=>k==='sleep'?Math.floor(Math.round(n)/60)+' h '+Math.round(n)%60+' min':num(unit(k)==='lb'?n/0.45359237:unit(k)==='in'?n/2.54:n)+' '+unit(k)
- const sort=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time)
+ const sort=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time)||(b.sec||0)-(a.sec||0)
  function signal(key){
    const [title,ic]=types()[key], readings=ctx.d.obs.filter(r=>r.type===key&&real(r)).sort(sort)
    const list=Object.entries(series(readings.filter(r=>r.context!=='nap'),key)).sort(([a],[b])=>a.localeCompare(b)).slice(-7).map(([date,value])=>({date,value})), arr=list.map(r=>r.value)
@@ -28,7 +28,7 @@ export function create(ctx){
  }
  function shiftButton(){return `<button type="button" class="pill" data-a="p.shift">${icon('clock')}${ctx.d.late?t('Turno largo','Long shift'):t('Mi turno','My shift')}</button>`}
  function summary(d,hide){
-  const p=d.profile,records=d.obs.filter(r=>real(r)&&r.type==='weight'&&!hide.includes('weight')).sort(sort)
+  const p=d.profile,records=d.obs.filter(r=>real(r)&&r.type==='weight'&&!hide.includes('weight')).reverse().sort(sort)
   const latest=records[0], first=shift(today(),-6)
   const days=new Set(d.obs.filter(r=>real(r)&&!hide.includes(r.type)&&r.date>=first&&r.date<=today()).map(r=>r.date))
   const goalWeight=p.targetWeight&& !d.discreet&&!hide.includes('weight')?value(p.targetWeight,'weight'):''

@@ -22,7 +22,10 @@ export function fitMenu(slots, target, kcalByDish) {
 
   const need = target - fixed
   const ceiling = need > base * 1.75 ? 2 : 1.75
-  const ideal = Math.max(0.75, Math.min(ceiling, need / base))
+  // A large recipe can be shared across two meals. Offer half a portion only
+  // when three quarters of every adjustable recipe would exceed the budget.
+  const floor = need < base * 0.75 ? 0.5 : 0.75
+  const ideal = Math.max(floor, Math.min(ceiling, need / base))
   const amounts = []
   let best = Infinity
   // Search quarter portions. Keep adjustable portions within half a serving
@@ -42,6 +45,6 @@ export function fitMenu(slots, target, kcalByDish) {
         Math.max(low, q - 0.5), Math.min(high, q + 0.5))
     }
   }
-  search(0, 0, 0, 0.75, ceiling)
+  search(0, 0, 0, floor, ceiling)
   return result
 }

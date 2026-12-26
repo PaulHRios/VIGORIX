@@ -133,3 +133,6 @@ form[data-f="interests"] .check{font-size:.91rem}
 #target-options .check{font-size:.82rem}
 #header button[data-a="go.settings"]{gap:6px}
 
+fieldset.meal-options{margin:0;padding:0;border:none}
+.start-hero+.stack input[type="number"]::placeholder{opacity:.55}
+

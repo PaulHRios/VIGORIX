@@ -48,7 +48,7 @@ export function eligibility(d,today,shift) {
   const p=d.profile, f=d.food
   const weights=d.obs.filter(o=>o.type==='weight'&&!o.estimated && o.status!=='excluded' && o.status!=='review' &&
     validDate(o.date) && o.date<=today && o.value>0 && finite(o.value))
-  const weight=weights.sort((a,b)=>b.date.localeCompare(a.date) || (b.time||'').localeCompare(a.time||''))[0]
+  const weight=weights.reverse().sort((a,b)=>b.date.localeCompare(a.date) || (b.time||'').localeCompare(a.time||'') || (b.sec||0)-(a.sec||0))[0]
   // CDC adult BMI screen is defined for ages 20 and older. A flag is not a diagnosis.
   const underweight = p.height>0 && [weight?.value,p.targetWeight,p.estimatedWeight].some(w=>w>0&&w/(p.height/100)**2<18.5)
   const risk=!!(p.pregnancy || p.risk || p.age>0 && p.age<20 || underweight || f.prefs?.pause)
@@ -152,6 +152,11 @@ export function undoMeal(f,id) {
   if(batch)batch.left+=entry.qty
   if(f.complete)delete f.complete[entry.date]
   return true
+}
+
+export function firstWeek(d,today,shift){
+  const {budget}=eligibility(d,today,shift)
+  d.food.days=makeWeek(shortWeek(shift,today),d.food,d.profile.goal,'',false,budget)
 }
 
 export function create(ctx) {
@@ -585,7 +590,8 @@ export function create(ctx) {
       for(const [day,slots] of Object.entries(f.days||{})){
         if(day>=today())f.days[day]=slots.map(s=>s&&!s.pin?{...s,fitted:-1}:s)
       }
-      storeDays(schedule())
+      f.seed=(f.seed||0)+1
+      storeDays(schedule(week(),true))
       await save();ctx.go('food')
       return toast(t('Menú y lista de compras actualizados.','Menu and shopping list updated.'))
     }

@@ -162,9 +162,11 @@ async function check(browser,origin,width) {
     await checkWidth('consultation')
     await dialog.locator('#sheethead [data-a="close"]').click()
     await open('home')
+    assert.match(await screen.locator('.wellness').innerText(),/71[.,]3/)
     await action('p.progress',screen).click()
     await checkWidth('progress')
-    assert.match(await dialog.innerText(),/71[.,]3/)
+    // Two readings on the same day use their median for the weekly trend.
+    assert.match(await dialog.innerText(),width===375?/71[.,]7/:/71[.,]3/)
     await dialog.locator('#sheethead [data-a="close"]').click()
     await action('i.open',screen).click()
     await action('i.apple',dialog).click()
