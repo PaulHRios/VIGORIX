@@ -37,3 +37,28 @@ jobs:
             -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             -target "$(uname -m)-apple-ios17.0-simulator" \
             ios/PulsoHealth.swift -o "$RUNNER_TEMP/PulsoHealth"
+  published:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify public app after Pages deploys
+        run: |
+          base="https://paulhrios.github.io/VIGORIX/pulso/"
+          for attempt in {1..30}; do
+            if curl -fsSL --max-time 12 "$base?release=$GITHUB_SHA" -o "$RUNNER_TEMP/start" &&
+               cmp -s "$RUNNER_TEMP/start" public/pulso/index.html &&
+               curl -fsSL --max-time 12 "${base}app.js?release=$GITHUB_SHA" -o "$RUNNER_TEMP/main" &&
+               cmp -s "$RUNNER_TEMP/main" public/pulso/app.js &&
+               curl -fsSL --max-time 12 "${base}sw.js?release=$GITHUB_SHA" -o "$RUNNER_TEMP/sw" &&
+               cmp -s "$RUNNER_TEMP/sw" public/pulso/sw.js; then
+              echo "Verified $base with HTML, app.js and service worker matching $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "::error::Published content does not match this release."
+          exit 1

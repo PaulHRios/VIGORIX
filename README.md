@@ -1,4 +1,21 @@
-# GymAI
+# VIGORIX Pulso
+
+[**Abrir Pulso**](https://paulhrios.github.io/VIGORIX/pulso/) · [Guía de uso y privacidad](docs/pulso/README.md) · [Importar Salud de Apple](docs/pulso/Apple-Salud.md) · [VIGORIX clásico](https://paulhrios.github.io/VIGORIX/#/builder)
+
+Pulso reúne salud, alimentación y entrenamiento en español e inglés. La ruta principal de GitHub Pages abre Pulso. Los enlaces clásicos con rutas como `#/builder`, `#/saved` y `#/import` siguen disponibles. `#/diet` abre el diario y los menús nuevos. Las dietas anteriores permanecen en el historial clásico.
+
+En un iPhone, abre Pulso en Safari y usa **Compartir → Añadir a pantalla de inicio** antes de crear tu espacio. Para probar sin guardar, elige **Explorar sin guardar**. En tu espacio personal conserva la clave por separado y descarga una copia cifrada desde **Perfil y datos**. No hay recuperación de clave ni sincronización automática. Evita incluir identificadores o historiales clínicos sensibles en un origen compartido.
+
+## Desarrollo
+
+- [App estática](public/pulso/) con módulos ES, Web Crypto, IndexedDB y caché de archivos públicos. En local se puede servir con `python3 -m http.server 8080 --bind 127.0.0.1 --directory public` y abrir `http://127.0.0.1:8080/pulso/`.
+- Para el proyecto completo usa Node 24, `npm install`, `npm run dev` y `VITE_BASE_PATH=/VIGORIX/ npm run build`. El flujo existente publica `dist` en `gh-pages`.
+- `npm run test:pulso` usa datos sintéticos y un proveedor simulado. Las [pruebas de navegador](tests/browser.mjs) se ejecutan en [GitHub Actions](.github/workflows/pulso.yml). Ninguna prueba requiere expedientes personales o una clave de API.
+- [Lector opcional para iOS](ios/) y [servidor privado de análisis](server/). El sitio público funciona sin ellos.
+
+## Documentación histórica del entrenador clásico
+
+Lo que sigue corresponde al generador original y su infraestructura. Consulta la guía anterior para el comportamiento de Pulso.
 
 Bilingual (EN / ES) AI-assisted workout generator. Mobile-first, dark theme, no account required.
 
