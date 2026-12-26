@@ -41,6 +41,7 @@ export function Layout() {
         </button>
 
         <div className="flex items-center gap-2">
+          <a href={`${import.meta.env.BASE_URL}pulso/`} className="px-1 py-2 text-sm font-semibold text-neon-400">Pulso</a>
           <button
             onClick={open}
             aria-label={t.disclaimer.revisit}

@@ -3,15 +3,17 @@
   "private": true,
   "version": "0.2.0",
   "type": "module",
-  "description": "Bilingual AI-assisted workout generator (Spanish/English) with multi-source exercise database",
+  "description": "VIGORIX Pulso · Bilingual local-first wellness, nutrition and exercise journal",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "npm run build && gh-pages -d dist",
-    "build:exercises": "node scripts/buildExerciseDatabase.mjs",
-    "validate:exercises": "node scripts/validateExerciseDatabase.mjs",
-    "db": "npm run build:exercises && npm run validate:exercises"
+    "build:exercises": "node src/scripts/buildExerciseDatabase.mjs",
+    "validate:exercises": "node src/scripts/validateExerciseDatabase.mjs",
+    "db": "npm run build:exercises && npm run validate:exercises",
+    "test:pulso": "node tests/health.mjs && node tests/food.mjs && node tests/training.mjs && node tests/apple.mjs && node tests/pulso.mjs && node server/test.mjs",
+    "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

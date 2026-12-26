@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
 //
-// scripts/validateExerciseDatabase.mjs
+// src/scripts/validateExerciseDatabase.mjs
 //
 // Reads exercises.master.json and reports issues:
 //   - missing main_muscle / sub_muscle
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '../..');
 const MASTER = path.join(ROOT, 'src/data/exercises/processed/exercises.master.json');
 
 if (!fs.existsSync(MASTER)) {

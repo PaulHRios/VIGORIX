@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
 //
-// scripts/buildExerciseDatabase.mjs
+// src/scripts/buildExerciseDatabase.mjs
 //
 // Pipeline:
 //   1) Fetch every free dataset we can reach from a Node environment
@@ -16,7 +16,7 @@
 //        src/data/exercises/processed/exercises.index.json
 //
 // Usage:
-//   node scripts/buildExerciseDatabase.mjs
+//   node src/scripts/buildExerciseDatabase.mjs
 //   npm run build:exercises
 
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '../..');
 
 // We import the classifier directly from the project source so the
 // build pipeline shares logic with the runtime.
