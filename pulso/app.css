@@ -110,3 +110,29 @@ pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere;font-size:.88rem;us
 @media(min-width:650px){body{background:radial-gradient(ellipse at 8% 10%,var(--paper),transparent 60%),var(--mint);background-attachment:fixed}#frame{box-shadow:0 0 70px #0e30220e}dialog{border-radius:25px;margin:auto}#screen{padding-inline:28px}#header{padding:22px 28px 15px}}
 @media print{nav,#header,.btn,.round,#toast,.link,.tabs,.chip{display:none!important}#frame{max-width:none}dialog{max-height:none;overflow:visible;position:static}}
 
+
+/* Profile, progress and meal planning */
+.start-hero{padding:22px 20px}
+.start-hero h1{font-size:clamp(1.6rem,7.3vw,2rem);margin-top:7px!important}
+.start-hero p{font-size:.94rem;max-width:30em;margin-top:7px!important}
+#screen:has(form[data-f="basics"]),#screen:has(form[data-f="interests"]){padding-bottom:max(25px,env(safe-area-inset-bottom))}
+form[data-f="basics"] input,form[data-f="basics"] select,form[data-f="interests"] input{font-size:1rem}
+.wellness{gap:10px;padding:19px}
+.wellness .metric{display:block;font-size:2.3rem}
+.wellness p,.wellness small{color:var(--sub);font-size:.86rem}
+.week-marks{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.week-marks span{display:grid;gap:6px;text-align:center;font-size:.71rem;color:var(--sub)}
+.week-marks span:before{content:'';display:block;background:#427166;height:6px;border-radius:9px}
+.week-marks .recorded:before{background:var(--lime)}
+.week-marks .recorded{color:var(--lime)}
+.temp{padding:0 12px;border-radius:14px;background:var(--mint)}
+.meal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.meal-days .chip{font-size:.88rem}
+.meal-days .chip .small{font-size:.72rem}
+form[data-f="interests"] .check{font-size:.91rem}
+#target-options .check{font-size:.82rem}
+#header button[data-a="go.settings"]{gap:6px}
+
+fieldset.meal-options{margin:0;padding:0;border:none}
+.start-hero+.stack input[type="number"]::placeholder{opacity:.55}
+

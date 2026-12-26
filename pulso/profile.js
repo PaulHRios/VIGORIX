@@ -1,3 +1,4 @@
+import {exerciseOn,healthGoals} from './start.js'
 import {series} from './health.js'
 import {gear,areas} from './training-data.js'
 export const goals={general:['Bienestar','Wellness'],fatloss:['Reducir grasa','Reduce body fat'],maintenance:['Mantener peso','Maintain weight'],recomp:['Recomposición','Recomposition'],hypertrophy:['Ganar músculo','Gain muscle'],gain:['Subir de peso','Gain weight'],strength:['Fuerza','Strength'],endurance:['Resistencia','Endurance'],mobility:['Movilidad','Mobility']}
@@ -9,11 +10,11 @@ export function create(ctx){
  const select=(name,title,options,value=profile()[name])=>`<label>${e(title)}<select name="${name}">${Object.entries(options).map(([k,v])=>`<option value="${e(k)}" ${k===String(value??'')?'selected':''}>${e(label(v))}</option>`).join('')}</select></label>`
  const checks=(name,options)=>Object.entries(options).map(([k,v])=>`<label class="check"><input type="checkbox" name="${name}" value="${k}" ${profile()[name]?.includes(k)?'checked':''}>${e(label(v))}</label>`).join('')
  const field=(k,tit,min,max,step=1,value=profile()[k])=>`<label>${e(tit)}<input type="number" inputmode="decimal" name="${k}" min="${min}" max="${max}" step="${step}" value="${e(value??'')}"></label>`
- const goal=()=>label(goals[profile().goal]||goals.general)
+ const goal=()=>label(healthGoals[profile().goal]||goals[profile().goal]||goals.general)
  const types=()=>({sleep:[t('Sueño','Sleep'),'moon','min'],rest:[t('Reposo','Resting HR'),'pulse','lpm'],weight:[t('Peso','Weight'),'scale','kg'],waist:[t('Cintura','Waist'),'scale','cm'],steps:[t('Pasos','Steps'),'steps',''],vo2:['VO₂ máx.','chart','mL/kg/min']})
  const unit=k=>k==='weight'&&profile().unit==='lb'?'lb':k==='waist'&&profile().unit==='lb'?'in':k==='rest'?'bpm':types()[k][2]
  const value=(n,k)=>k==='sleep'?Math.floor(Math.round(n)/60)+' h '+Math.round(n)%60+' min':num(unit(k)==='lb'?n/0.45359237:unit(k)==='in'?n/2.54:n)+' '+unit(k)
- const sort=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time)
+ const sort=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time)||(b.sec||0)-(a.sec||0)
  function signal(key){
    const [title,ic]=types()[key], readings=ctx.d.obs.filter(r=>r.type===key&&real(r)).sort(sort)
    const list=Object.entries(series(readings.filter(r=>r.context!=='nap'),key)).sort(([a],[b])=>a.localeCompare(b)).slice(-7).map(([date,value])=>({date,value})), arr=list.map(r=>r.value)
@@ -26,28 +27,50 @@ export function create(ctx){
    return `<button class="signal" data-a="h.${list.length?'details-':'new-'}${key}"><span class="line">${icon(ic)}${title}</span><strong class="big">${!list.length?'＋':ctx.d.discreet?'•••':value(list.at(-1).value,key)}</strong>${plot}<small class="muted">${list.length?date(list.at(-1).date):t('Registrar','Add entry')}</small></button>`
  }
  function shiftButton(){return `<button type="button" class="pill" data-a="p.shift">${icon('clock')}${ctx.d.late?t('Turno largo','Long shift'):t('Mi turno','My shift')}</button>`}
+ function summary(d,hide){
+  const p=d.profile,records=d.obs.filter(r=>real(r)&&r.type==='weight'&&!hide.includes('weight')).reverse().sort(sort)
+  const latest=records[0], first=shift(today(),-6)
+  const days=new Set(d.obs.filter(r=>real(r)&&!hide.includes(r.type)&&r.date>=first&&r.date<=today()).map(r=>r.date))
+  const goalWeight=p.targetWeight&& !d.discreet&&!hide.includes('weight')?value(p.targetWeight,'weight'):''
+  const last=latest?.value||p.estimatedWeight
+  const previous=records.find(r=>r.date<latest?.date)
+  const diff=previous?latest.value-previous.value:0
+  const delta=previous?`${diff>0?'+':diff<0?'−':''}${value(Math.abs(diff),'weight')} ${t('desde el','since')} ${date(previous.date)}`:''
+  const visible=last&&!hide.includes('weight')&&!d.discreet
+  const text=visible?(latest?t('Último peso','Latest weight'):t('Peso estimado','Estimated weight')):t('Últimos 7 días','Last 7 days')
+  const more=visible?(delta||(latest?date(latest.date):t('Registra una medición para comparar.','Log a reading to compare.'))):t('Días con mediciones','Days with readings')
+  return `<section class="hero stack wellness"><div class="between wrap"><span class="kicker">${icon(visible?'scale':'heart')} ${text}</span>${goalWeight?`<span class="small">${t('Meta','Goal')} · ${goalWeight}</span>`:''}</div>
+  <div><b class="metric">${visible?value(last,'weight'):days.size+' / 7'}</b><p>${more}</p></div>
+  <div class="week-marks" aria-label="${days.size}/7">${Array.from({length:7},(_,i)=>{
+   const key=shift(first,i),day=new Date(key+'T12:00:00').toLocaleDateString(t('es-MX','en-US'),{weekday:'short'})
+   return `<span class="${days.has(key)?'recorded':''}">${day}</span>`
+  }).join('')}</div>
+  ${visible?`<small>${days.size}/7 ${t('días con mediciones','days with readings')}</small>`:''}
+  <div class="duo">${btn(t('Registrar','Record'),'quick')}${!d.discreet&&['weight','waist','strength'].some(k=>!hide.includes(k))?btn(t('Mi progreso','My progress'),'p.progress','alt'):btn(t('Ver salud','Health'),'go.health','alt')}</div></section>`
+ }
  function home(mods){
-  const d=ctx.d, hide=d.health.hidden||[], active=d.training.active
+  const d=ctx.d, hide=d.health.hidden||[], p=d.profile
   const metrics=[...new Set([...(profile().signals||[]),...d.obs.filter(real).sort(sort).map(o=>o.type),'sleep','rest'])].filter(v=>Object.hasOwn(types(),v)&&!hide.includes(v)).slice(0,2)
   const next=mods.h.bp(), status=next?.scheduled===28, note=d.notes.find(a=>a.date===today())
   const hero=status?`<section class="hero"><div class="kicker">${t('Presión · 28/28','Pressure · 28/28')}</div><h2>${t('Semana completa','Week complete')}</h2>${btn(t('Preparar informe','Prepare report'),'r.week-'+next.id)}</section>`:mods.h.home()
   return `<div class="between"><div><div class="kicker">${new Date().toLocaleDateString(t('es-MX','en-US'),{weekday:'long',month:'short',day:'numeric'})}</div><h1>${t('Hoy','Today')}</h1></div>${shiftButton()}</div>
-  ${!ctx.persistent?`<div class="notice small">${t('Sesión temporal. Al recargar se pierde el contenido.','Temporary session. Reloading clears your data.')} ${btn(t('Activar guardado','Enable saving'),'create','alt')}</div>`:''}
-  ${active?mods.t.home():''}
-  ${!hide.includes('bp')?hero:''}
-  ${metrics.length?`<div class="section"><h2>${t('Tus señales','Your signals')}</h2>${link(t('Ver salud','View health'),'go.health')}</div><div class="duo">${metrics.map(signal).join('')}</div>`:''}
-  <div class="section"><h2>${t('Tu jornada','Your day')}</h2>${link(t('Ver plan','See plan'),'go.food')}</div>
-  ${mods.f.home()}${!active?mods.t.home():''}
+  ${!ctx.persistent?`<div class="between temp"><small>${t('Sesión sin guardar','Unsaved session')}</small>${link(t('Guardar perfil','Save profile'),'create')}</div>`:''}
+  ${summary(d,hide)}
+  ${next&&!hide.includes('bp')?hero:''}
+  ${p.meals===false?'':mods.f.home()}
+  ${metrics.length?`<div class="section"><h2>${t('Mis indicadores','My measures')}</h2>${link(t('Ver todos','View all'),'go.health')}</div><div class="duo">${metrics.map(signal).join('')}</div>`:''}
   ${row('note',note?t('Mi registro de hoy','My daily check-in'):t('¿Cómo te sientes?','How do you feel?'),note&&!d.discreet?t('Energía','Energy')+' '+note.energy+'/5':t('Energía, hambre y contexto','Energy, hunger and context'),'p.note')}
-  ${!profile().complete?row('user',t('Personaliza tu plan','Tailor your plan'),t('Objetivo, actividad y equipo','Goal, activity and equipment'),'p.edit'):''}
-  ${!d.discreet&&['weight','waist','strength'].some(k=>!hide.includes(k))?row('chart',t('Mi progreso','My progress'),t('Peso, cintura y fuerza · 12 semanas','Weight, waist and strength · 12 weeks'),'p.progress'):''}
-  ${row('chart',t('Compara tus jornadas','Compare your days'),t('Sueño, turnos y energía','Sleep, shifts and energy'),'p.experiment')}
+  ${exerciseOn(d)?row('gym',t('Ejercicio','Exercise'),d.training.active?t('Retomar sesión','Resume session'):t('Rutinas, equipo y actividad','Workouts and equipment'),'go.training'):''}
+  ${d.notes.length>1?row('chart',t('Compara tus jornadas','Compare your days'),t('Sueño, turnos y energía','Sleep, shifts and energy'),'p.experiment'):''}
   <div class="between wrap">${link(t('Cuándo pedir ayuda','When to get help'),'h.help')}${link(t('Importar','Import'),'i.open')}</div>`
  }
  function view(){
   const p=profile(),d=ctx.d
   return `<h1>${t('Perfil y datos','Profile & data')}</h1>
   <div class="hero"><div class="kicker">${t('Mi objetivo','My goal')}</div><h2>${goal()}</h2><p>${d.obs.length} ${t('mediciones','measurements')} · ${p.unit} · ${p.lang.toUpperCase()}</p>${btn(t('Editar perfil','Edit profile'),'p.edit')}</div>
+  ${row('meal',t('Comida en Hoy','Meals on Today'),p.meals===false?t('Mostrar mi menú','Show my menu'):t('Visible · Toca para ocultar','Visible · Tap to hide'),'p.meals')}
+  ${row('gym',t('Ejercicio opcional','Optional exercise'),exerciseOn(d)?t('Abrir rutinas y entrenamiento','Open workouts and training'):t('Activar y elegir equipo','Enable and choose equipment'),exerciseOn(d)?'go.training':'p.workout')}
+  ${exerciseOn(d)?link(t('Ocultar ejercicio','Hide exercise'),'p.hideExercise'):''}
   ${row('settings',t('Preferencias','Preferences'),t('Idioma, unidades, tema, bloqueo y tarjetas','Language, units, theme, lock and cards'),'p.prefs')}
   ${row(d.discreet?'eye':'hide',d.discreet?t('Mostrar cifras','Show values'):t('Modo discreto','Discreet mode'),t('Oculta cifras de inicio y energía del menú','Hide home values and menu energy'),'p.discreet')}
   ${row('calendar',t('Agenda y avisos','Calendar reminders'),t('Llevar mi semana a Calendario','Add this week to Calendar'),'p.calendar')}
@@ -61,19 +84,23 @@ export function create(ctx){
  function edit(){
   const p=profile()
   sheet(t('Mi perfil','My profile'),`<form class="stack" data-f="p.edit">
-  ${select('goal',t('Objetivo principal','Primary goal'),goals)}
+  ${select('goal',t('Objetivo principal','Primary goal'),exerciseOn(ctx.d)?{...goals,...healthGoals}:{...healthGoals,...(!healthGoals[p.goal]&&goals[p.goal]?{[p.goal]:goals[p.goal]}:{})})}
   <div class="duo">${field('age',t('Edad (18+)','Age (18+)'),18,115)}${field('height',t('Estatura · cm','Height · cm'),75,250,0.1)}</div>
-  ${select('sex',t('Sexo para estimaciones','Sex for estimates'),{'':['Sin indicar','Prefer not to say'],male:['Masculino','Male'],female:['Femenino','Female'],other:['Otro','Other']})}
-  ${select('activity',t('Actividad en el trabajo','Activity at work'),{'':['Sin indicar','Unspecified'],low:['Principalmente sentado','Mostly seated'],moderate:['Camino con frecuencia','Frequent walking'],high:['Trabajo físico intenso','Heavy physical work']})}
+  ${select('sex',t('Sexo','Sex'),{'':['Sin indicar','Prefer not to say'],male:['Masculino','Male'],female:['Femenino','Female'],other:['Otro','Other']})}
+  ${select('activity',t('Actividad habitual','Usual activity'),{'':['Sin indicar','Unspecified'],low:['Principalmente sentado','Mostly seated'],moderate:['Camino con frecuencia','Frequent walking'],high:['Trabajo físico intenso','Heavy physical work']})}
   <div class="duo">${field('estimatedWeight',t('Peso estimado · kg','Estimated kg'),20,600,0.1)}${field('targetWeight',t('Meta personal · kg','Personal goal · kg'),20,600,0.1)}</div>
   <p class="small muted">${t('Son referencias opcionales. Usa + para registrar un peso medido. No se activa una dieta por fijar una meta.','Optional references. Use + to record a measured weight. Setting a goal does not start a diet.')}</p>
   ${select('risk',t('¿Tienes indicación nutricional médica, antecedentes de TCA o pérdida de peso involuntaria?','Medical nutrition care, eating disorder history or unintentional weight loss?'),{'':['Sin revisar','Unreviewed'],true:['Sí o no lo sé','Yes or unsure'],false:['No','No']})}
   <label class="check"><input type="checkbox" name="pregnancy" ${p.pregnancy?'checked':''}>${t('Embarazo, posparto o lactancia','Pregnancy, postpartum or nursing')}</label>
+  ${submit(t('Guardar perfil','Save profile'))}${btn(t('Ahora no','Not now'),'close','ghost')}</form>`)
+ }
+ function workout(){
+  sheet(t('Ejercicio','Exercise'),`<form class="stack" data-f="p.workout"><p>${t('Al activar esta sección podrás entrar desde Hoy. Puedes ocultarla en Perfil sin borrar tu historial.','Enable this section to access it from Today. You can hide it from Profile without losing your history.')}</p>
   ${select('level',t('Experiencia al entrenar','Training experience'),{beginner:['Inicial','Beginner'],balanced:['Intermedia','Intermediate'],advanced:['Avanzada','Advanced']})}
   ${select('mobility',t('Limitación de movilidad','Mobility limitations'),{full:['Ninguna','None'],mild:['Leve','Mild'],severe:['Importante','Significant']})}
   <details><summary>${t('Equipo disponible','Available equipment')}</summary>${checks('equipment',gear)}</details>
   <details><summary>${t('Zonas que prefieres evitar','Areas to avoid')}</summary>${checks('avoidAreas',areas)}</details>
-  ${submit(t('Guardar perfil','Save profile'))}${btn(t('Ahora no','Not now'),'close','ghost')}</form>`)
+  ${submit(t('Ver mis rutinas','See my workouts'))}</form>`)
  }
  function prefs(){
   const p=profile(),opts=Object.fromEntries(Object.entries(types()).map(([k,[name]])=>[k,[name,name]]))
@@ -96,7 +123,7 @@ export function create(ctx){
  function progress(){
   const d=ctx.d,first=shift(today(),-83),log=d.obs.filter(r=>real(r)&&r.date>=first&&r.date<=today())
   const baseline=log.filter(r=>r.type==='strength').sort(sort)[0]
-  const tracks=[['weight',t('Peso','Weight')],['waist',t('Cintura','Waist')],['strength',t('Fuerza','Strength')]]
+  const tracks=[['weight',t('Peso','Weight')],['waist',t('Cintura','Waist')],...(exerciseOn(d)||baseline?[['strength',t('Fuerza','Strength')]]:[])]
   const detail=tracks.filter(([k])=>!d.health.hidden?.includes(k)).map(([k,title])=>{
     const sample=log.filter(r=>r.type===k)
     const ref=sample.slice().sort(sort)[0]
@@ -124,7 +151,7 @@ export function create(ctx){
       <details><summary>${valid.length}/12 ${t('semanas con datos','weeks with data')}</summary><table><thead><tr><th>${t('Semana','Week')}</th><th>${t('Días','Days')}</th><th>${t('Mediana','Median')}</th></tr></thead><tbody>${weeks.map(w=>`<tr><td>${date(w.start)}</td><td>${w.n}/7</td><td>${w.n?v(w.m):'—'}</td></tr>`).join('')}</tbody></table></details>`:''}
       ${btn(ref?t('Ver historial','View history'):t('Registrar','Add entry'),'h.'+(ref?'details-':'new-')+k,'alt')}</section>`
   }).join('')
-  sheet(t('Mi progreso','My progress'),`<div class="stack"><p>${date(first)} – ${date(today())}</p><p class="muted small">${t('Las tres gráficas usan las mismas semanas y una escala propia. Comparamos medianas diarias de una misma fuente. Para fuerza usamos la última prueba y otras con igual ejercicio, carga, variante y esfuerzo. No estimamos cambios de tejido.','The charts share weeks with separate scales. We compare daily medians from one source. Strength uses the latest test and others with the same exercise, load, variation and effort. Body composition changes are not inferred.')}</p>${detail}</div>`)
+  sheet(t('Mi progreso','My progress'),`<div class="stack"><p>${date(first)} – ${date(today())}</p><p class="muted small">${t('Cada gráfica usa las mismas semanas y su propia escala. Comparamos medianas de días con mediciones de la misma fuente.','Charts use the same weeks and individual scales. We compare daily medians from the same source.')}</p>${detail}</div>`)
  }
  function experiment(){
   const d=ctx.d, first=shift(today(),-27), days=d.notes.filter(n=>n.date>=first)
@@ -152,6 +179,7 @@ export function create(ctx){
  }
  async function action(k){
   if(k==='edit')return edit()
+  if(k==='workout')return workout()
   if(k==='prefs')return prefs()
   if(k==='note')return checkin()
   if(k==='progress')return progress()
@@ -165,7 +193,9 @@ export function create(ctx){
   if(k==='apply'){
     const d=ctx.d;d.late=!d.late;d.lateDate=today();(d.food.long??={})[today()]=d.late
     const n=d.notes.find(a=>a.date===today());if(n)n.late=d.late
-  }else if(k==='discreet')ctx.d.discreet=!ctx.d.discreet
+  }else if(k==='meals')profile().meals=profile().meals===false
+  else if(k==='hideExercise')profile().exerciseEnabled=false
+  else if(k==='discreet')ctx.d.discreet=!ctx.d.discreet
   else if(k.startsWith('remove-'))return sheet(t('¿Eliminar nota?','Delete note?'),btn(t('Eliminar','Delete'),'p.yes-'+k.slice(7),'danger'))
   else if(k.startsWith('yes-'))ctx.d.notes=ctx.d.notes.filter(a=>a.date!==k.slice(4))
   else return
@@ -173,9 +203,13 @@ export function create(ctx){
  }
  async function save(k,v,form){
    const p=profile()
-   if(k==='edit'){
+   if(k==='workout'){
     const f=new FormData(form)
-    Object.assign(p,{goal:v.goal,age:+v.age||null,height:+v.height||null,sex:v.sex,activity:v.activity,estimatedWeight:+v.estimatedWeight||null,targetWeight:+v.targetWeight||null,level:v.level,risk:v.pregnancy||v.risk==='true'?true:v.risk==='false'?false:null,pregnancy:!!v.pregnancy,mobility:v.mobility,equipment:['none',...f.getAll('equipment')],avoidAreas:f.getAll('avoidAreas'),complete:true})
+    Object.assign(p,{exerciseEnabled:true,level:v.level,mobility:v.mobility,equipment:[...new Set(['none',...f.getAll('equipment')])],avoidAreas:f.getAll('avoidAreas')})
+    await ctx.save();return ctx.go('training')
+   }
+   if(k==='edit'){
+    Object.assign(p,{goal:v.goal,age:+v.age||null,height:+v.height||null,sex:v.sex,activity:v.activity,estimatedWeight:+v.estimatedWeight||null,targetWeight:+v.targetWeight||null,risk:v.pregnancy||v.risk==='true'?true:v.risk==='false'?false:null,pregnancy:!!v.pregnancy,complete:true})
    }else if(k==='prefs')Object.assign(p,{unit:v.unit,theme:v.theme,lang:v.lang,autolock:+v.autolock,signals:[v.s0,v.s1].filter(Boolean)})
    else if(k==='note'){
     if(!(+v.energy&&+v.hunger))return toast(t('Completa ambas escalas','Fill in both scales'))
