@@ -1,6 +1,9 @@
+import {fitMenu} from './portions.js'
+import {createCart} from './cart.js'
+import {inRange,safetyCheck,targetNote} from './start.js'
 import {foods,dishes,nutrients,edition,source} from './food-data.js'
 
-// A serving is the recipe as written. Energy is an output, never an optimization target.
+// Meal selection and portion fitting are separate. Past intake never sets future servings.
 const kinds = ['b','m','s','m']
 const all = Object.values(dishes)
 const ingredients = Object.values(foods)
@@ -19,6 +22,7 @@ export function nutrition(parts,qty=1) {
   return total(Object.entries(parts).map(([id,g])=>product(foodOf(id)?.per100||{},g*qty/100)))
 }
 const stats = Object.fromEntries(all.map(r=>[r.id,nutrition(r.parts)]))
+const kcalByDish=Object.fromEntries(Object.entries(stats).map(([id,n])=>[id,n.kcal]))
 const itemTotals = x => product(stats[x.id], x.qty)
 const okSlot = (s,i,prefs) => !!s && quarter(s.qty) && dishOf(s.id)?.slot===kinds[i] && allowed(dishOf(s.id),prefs)
 const planTotals = slots => total(slots.filter(Boolean).map(itemTotals))
@@ -51,14 +55,16 @@ export function eligibility(d,today,shift) {
   const missing= !(p.age>=20 && p.height>0 && ['male','female'].includes(p.sex) && p.activity &&
     p.risk===false && weight && weight.date>=shift(today,-30))
   const infeasible=kinds.some((_,i)=>possible(i,f.prefs||{}).length===0)
-  // No reviewed quantitative nutrition policy ships with this catalogue.
+  // A manual budget never represents a recommended energy intake.
+  const eligible=!risk&&!infeasible&&p.risk===false&&(p.age>=20||p.adultConfirmed===true)
+  const budget=eligible&&inRange(f.prefs?.target)?f.prefs.target:null
   return {status:infeasible?'no_feasible_plan':risk?'review_required':missing?'missing_data':'review_required',
-    risk,missing,infeasible,referenceOnly:!risk&&!missing&&!infeasible,autoAdjust:false}
+    risk,missing,infeasible,budget,eligible,referenceOnly:!risk&&!missing&&!infeasible,autoAdjust:!!budget}
 }
 
 // Build suggestions from a seed and stable dates. No target energy or logged intake
 // is passed into ranking. Saved or pinned choices never bypass new hard exclusions.
-export function makeWeek(days,f={},goal='general',longDate='',rebuild=false) {
+export function makeWeek(days,f={},goal='general',longDate='',rebuild=false,budget=null) {
   const p=f.prefs||{}, use=new Map(), out={}
   for(const date of days){
     const long=f.long?.[date]??(longDate===date)
@@ -89,7 +95,14 @@ export function makeWeek(days,f={},goal='general',longDate='',rebuild=false) {
       const slot=slots[i]
       if(slot)use.set(slot.id,(use.get(slot.id)||0)+1)
     }
-    out[date]=slots
+    const saved=f.days?.[date]
+    const changed=saved?.some(s=>s?.fitted&&s.fitted!==budget)
+    const fresh=!saved||saved.some((s,i)=>!okSlot(s,i,p))
+    if(inRange(budget)&&(fresh||rebuild||changed)){
+      out[date]=fitMenu(slots,budget,kcalByDish).map(s=>s&&!s.pin?{...s,fitted:budget}:s)
+    }else if(!budget&&changed){
+      out[date]=slots.map(s=>s?.fitted&&!s.pin?{...s,qty:1,fitted:null}:s)
+    }else out[date]=slots
   }
   return out
 }
@@ -170,7 +183,9 @@ export function create(ctx) {
   let offset=0, index=0
   const week=()=>shortWeek(shift,shift(today(),offset*7))
   const focus=()=>week()[index]
-  const schedule=(weekDates=week(),rebuild=false)=>makeWeek(weekDates,state(),ctx.d.profile.goal,ctx.d.late?today():'',rebuild)
+  const schedule=(weekDates=week(),rebuild=false)=>makeWeek(weekDates,state(),ctx.d.profile.goal,ctx.d.late?today():'',rebuild,policy().budget)
+  const cart=createCart(ctx,{days:week,items:days=>shopping(schedule(days),state()),stock:id=>inventory(id),detail:()=>groceries(),name:id=>label(foods[id]),partial:days=>Object.values(schedule(days)).some(slots=>slots.some(s=>!s))})
+  function resetDay(){index=offset=0}
   const getDay=key=>state().days?.[key]?.map((s,i)=>okSlot(s,i,prefs())?s:null)||schedule([key])[key]
   const storeDays=plan=>Object.assign(state().days??={},plan)
   const todayPlan=()=>schedule(shortWeek(shift,today()))[today()]
@@ -181,14 +196,6 @@ export function create(ctx) {
     storeDays({[d]:slots})
   }
   const energy=n=>quantity(n,'kcal')
-  const description=()=>({
-    fatloss:t('Comidas variadas con fibra. Sin recortes automáticos.','Varied, fiber-rich meals. No automatic cuts.'),
-    gain:t('Comidas más densas y una colación adaptable.','More energy-dense meals and an adjustable snack.'),
-    hypertrophy:t('Fuentes de proteína en varias comidas.','Protein choices across meals.'),
-    recomp:t('Proteína y porciones estables para días de fuerza.','Protein and consistent servings for strength days.'),
-    strength:t('Opciones con proteína para acompañar tus sesiones.','Protein-rich options alongside training.'),
-    endurance:t('Opciones con carbohidratos para días activos.','Carbohydrate options for active days.')
-  }[ctx.d.profile.goal]||t('Variedad y porciones estables.','Variety and consistent servings.'))
   const prepTip=()=>t('Parte de ingredientes listos en el estado indicado. El tiempo es solo de armado. Verifica etiquetas y contacto cruzado.','Start with ingredients prepared as listed. Times cover assembly only. Check labels and cross-contact.')
   const nutritionBlock=rows=>{
     if(!show())return ''
@@ -197,10 +204,36 @@ export function create(ctx) {
       `<tr><td>${headings()[i]}</td><td>${quantity(sum[k],k)}</td><td>${rows.filter(r=>finite(r[k])).length}/${rows.length}</td></tr>`).join('')}</tbody></table>${note(t('Última columna = registros con dato. Un guion significa información incompleta.','Last column counts known values. A dash means incomplete data.'))}</details>`
   }
   const macros=s=>t('Proteína','Protein')+' '+quantity(s.protein,'protein')+' · '+t('Carbos','Carbs')+' '+quantity(s.carbs,'carbs')+' · '+t('Grasa','Fat')+' '+quantity(s.fat,'fat')
+  function meter(logs,budget){
+    const eaten=total(logs).kcal
+    const logged=logs.length?finite(eaten)?energy(eaten):t('Dato parcial','Partial data'):t('Sin registrar','Nothing logged')
+    const bar=finite(eaten)&&budget?`<progress max="${budget}" value="${Math.min(budget,eaten)}" aria-label="${t('Consumo registrado','Intake logged')}"></progress>`:''
+    const net=budget&&finite(eaten)?(eaten<=budget?t('Diferencia con tu meta','Difference from goal'):t('Por encima de tu meta','Above your goal'))+' · '+energy(Math.abs(eaten-budget)):''
+    return `<div class="between wrap"><strong>${logged}</strong>${budget?`<span class="small">${t('Meta','Goal')} · ${energy(budget)}</span>`:''}</div>${bar}${net?note(net):''}`
+  }
   function home(){
-    const logs=rowsAt(state(),today()), sum=total(logs)
-    const sub=logs.length?logs.length+' '+t('registros','entries')+(show() && finite(sum.kcal)?' · '+energy(sum.kcal):''):t('Menú de hoy y registro','Today’s menu and log')
-    return row('meal',t('Alimentación','Food'),sub,'go.food')
+    const f=state(),logs=rowsAt(f,today()),budget=policy().budget
+    const slots=todayPlan(),next=slots.findIndex((s,i)=>s&&!logs.some(l=>l.slot===i))
+    const item=next>=0?slots[next]:null
+    return `<div class="section"><h2>${t('Comida de hoy','Today’s meals')}</h2>${link(t('Ver menú','View menu'),'open')}</div>
+      <section class="card stack">
+      ${show()?meter(logs,budget):''}
+      ${item?row('meal',label(dishes[item.id]),[dayNames()[next],dishes[item.id].min+' min',show()?energy(itemTotals(item).kcal):rations(item.qty)].join(' · '),'f.upcoming'+next):''}
+      <div class="duo">${btn(t('Registrar comida','Log meal'),'f.add','alt')}${btn(t('Compras','Groceries'),'f.homeShop','alt')}</div>
+      ${!budget&&show()?link(t('Elegir meta de calorías','Set calorie goal'),'target'):''}
+      </section>`
+  }
+  function targetForm(){
+    const f=prefs(),p=policy()
+    if(p.risk)return sheet(t('Meta en pausa','Goal paused'),note(t('El ajuste está pausado por edad, salud o preferencias. Conservas el diario y los platillos. Revisa los cambios con un profesional.','Adjustments are paused due to age, health or preferences. You can keep using recipes and the diary. Discuss changes with a professional.'))+btn(t('Mi perfil','My profile'),'p.edit')+(f.target?btn(t('Quitar meta','Remove goal'),'f.clearTarget','ghost'):''))
+    const number=f.target??f.reference??''
+    const extra=(!p.eligible&&!p.infeasible)?check('checked',safetyCheck(t)):''
+    return sheet(t('Calorías diarias','Daily calories'),form('target',
+      input('target',t('¿Cuántas kcal quieres consumir al día?','How many kcal do you want per day?'),number,1500,4000,1,true)+
+      note(t('El generador admite 1,500 a 4,000 kcal y ajusta porciones en cuartos. Conserva los platos fijos.','The planner supports 1,500 to 4,000 kcal and adjusts in quarter servings. Pinned dishes stay fixed.'))+
+      note(targetNote(t))+extra+
+      (p.infeasible?note(t('No hay suficientes recetas compatibles para completar el menú.','There are too few compatible dishes for a complete menu.')):''),
+      t('Generar menú de 7 días','Generate 7-day menu'))+(f.target||f.reference?btn(t('Quitar meta','Remove goal'),'f.clearTarget','ghost'):btn(t('Generar sin meta','Generate without a goal'),'f.regen','ghost')))
   }
   function view(){
     const f=state(), p=prefs(), sel=focus(), days=week(), past=sel<today(), future=sel>today()
@@ -217,33 +250,33 @@ export function create(ctx) {
       const name=dt.toLocaleDateString(t('es-MX','en-US'),{weekday:'short'}).replace('.','')
       return `<button class="chip ${i===index?'on':''}" style="display:block;min-width:0;padding:6px 1px;width:100%;text-align:center" data-a="f.day" data-i="${i}" aria-label="${e(date(d))}" aria-pressed="${i===index}"><span class="small">${name}</span><br><b>${dt.getDate()}</b></button>`
     }).join('')
-    return `<div class="section"><h2>${t('Comidas','Meals')}</h2>${link(t('Preferencias','Preferences'),'prefs')}</div>
-      <div class="card stack">
-        <div class="between"><button type="button" class="link" aria-label="${t('Semana anterior','Previous week')}" data-a="f.prev">←</button>${link(date(days[0])+' – '+date(days[6]),'today')}<button type="button" class="link" aria-label="${t('Semana siguiente','Next week')}" data-a="f.next">→</button></div>
-        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${nav}</div>
-        <div class="between"><strong>${e(headline)}</strong>${past?link(t('Volver a hoy','Back to today'),'today'):link(longOn(sel)?t('Turno largo','Long shift'):t('Horarios','Schedule'),'hours',attr)}</div>
-        <div class="duo">
-          <div><div class="kicker">${t('Menú','Menu')}</div><strong class="big">${showNumbers&&hasPlan?num(planned.kcal,0):plan.filter(Boolean).length}</strong> <span class="small">${showNumbers&&hasPlan?'kcal':t('platos','dishes')}</span></div>
-          <div><div class="kicker">${t('Registro','Logged')}</div><strong class="big">${showNumbers&&logs.length&&finite(actual.kcal)?num(actual.kcal,0):logs.length||'—'}</strong> <span class="small">${!logs.length?'':showNumbers&&finite(actual.kcal)?'kcal':t('entradas','entries')}</span></div>
-        </div>
-        ${showNumbers&&hasPlan?`<div class="small muted">${t('Menú','Menu')} · ${macros(planned)}</div>`:''}
-        ${showNumbers&&complete&&hasPlan&&finite(actual.kcal)?`<div class="notice">${t('Registro menos menú','Logged minus menu')} · ${delta(actual.kcal,planned.kcal)}</div>`:''}
-        ${showNumbers&&hasPlan&&checks.referenceOnly&&p.reference?`<div class="warn small">${t('Menú menos referencia en revisión','Menu minus reference under review')} (${energy(p.reference)}) · ${delta(planned.kcal,p.reference)}. ${t('Solo comparación. No compenses diferencias.','Comparison only. Do not compensate for differences.')}</div>`:''}
-        ${!future?link(t('Registrar comida','Log food'),'add',attr,'btn'):note(t('Puedes registrar el consumo a partir de esa fecha.','Log intake on or after that date.'))}
-        ${checks.risk?`<div class="warn small">${t('Modo sin cifras. Revisa cualquier cambio nutricional con un profesional.','Numbers hidden. Review any nutrition changes with a professional.')}</div>`:''}
-      </div>
-      ${!past?`<div class="section"><h3>${t('Menú sugerido','Suggested menu')}</h3>${link(t('Ver semana','View week'),'week')}</div>
-      ${note(description()+' '+t('Ideas de porciones, sin meta calórica ni garantía de cubrir tus necesidades.','Sample servings without a calorie target or guarantee of adequacy.'))}
+    const budget=checks.budget, paused=p.target&&!budget
+    return `<div class="between wrap"><h1>${t('Comida','Meals')}</h1>${link(t('Preferencias','Preferences'),'prefs')}</div>
+    <div class="duo">${btn(t('Generar menú','Generate menu'),'f.target')}${btn(t('Lista de compras','Shopping list'),'f.shop','alt')}</div>
+    <section class="card stack">
+      <div class="between"><button type="button" class="link" aria-label="${t('Semana anterior','Previous week')}" data-a="f.prev">←</button>${link(date(days[0])+' – '+date(days[6]),'today')}<button type="button" class="link" aria-label="${t('Semana siguiente','Next week')}" data-a="f.next">→</button></div>
+      <div class="meal-days">${nav}</div>
+      <div class="between"><strong>${e(headline)}</strong>${past?link(t('Volver a hoy','Back to today'),'today'):link(longOn(sel)?t('Turno largo','Long shift'):t('Horarios','Schedule'),'hours',attr)}</div>
+      ${showNumbers&&!future?meter(logs,budget):''}
+      ${!past&&showNumbers&&hasPlan?`<div class="notice"><div class="between wrap"><span>${t('Menú','Menu')} · <b>≈ ${energy(planned.kcal)}</b></span>${link(budget?t('Editar meta','Edit goal'):t('Elegir kcal','Set kcal'),'target')}</div>
+      ${budget&&Math.abs(planned.kcal-budget)>Math.max(50,budget*.05)?note(t('El menú difiere de tu meta. Puedes cambiar un plato o revisar si hay porciones fijas.','Menu differs from your goal. Try a swap or review pinned portions.')):''}
+      ${note(macros(planned))}</div>`:''}
+      ${showNumbers&&complete&&hasPlan&&finite(actual.kcal)?note(t('Registro menos menú','Logged minus menu')+' · '+delta(actual.kcal,planned.kcal)):''}
+      ${showNumbers&&hasPlan&&checks.referenceOnly&&p.reference?note(t('Solo comparación · referencia en revisión','Comparison only · reference under review')+' · '+energy(p.reference)):''}
+      ${checks.risk?note(t('Modo sin cifras. Revisa los cambios con un profesional.','Numbers hidden. Review changes with a professional.')):paused?`<div class="warn">${t('Meta en pausa. Se muestran porciones sin ajustar.','Goal paused. Original portions shown.')} ${link(t('Revisar','Review'),'target')}</div>`:''}
+      ${!future?link(t('Registrar comida','Log food'),'add',attr,'btn alt'):''}
+    </section>
+    ${!past?`<div class="section"><h2>${t('Menú sugerido','Suggested menu')}</h2>${link(t('Ver semana','View week'),'week')}</div>
       ${!hasPlan?`<div class="warn">${t('No hay un menú completo compatible. Conservamos tus exclusiones.','No full menu matches. Your exclusions are still in place.')}</div>`:''}
       <div class="card">${plan.map((s,i)=>{
         if(!s)return row('shield',dayNames()[i],t('Sin opciones compatibles','No compatible dishes'),'f.prefs')
         const logged=logs.some(l=>l.slot===i)
         return row(logged?'check':'meal',label(dishes[s.id]),[dayNames()[i],timeOf(s,i,longOn(sel)),s.pin?t('Fijo','Pinned'):'',logged?t('Registrado','Logged'):showNumbers?energy(itemTotals(s).kcal):rations(s.qty)].filter(Boolean).join(' · '),'f.dish'+i)
       }).join('')}${hasPlan?nutritionBlock(plan.map(itemTotals)):''}</div>
-      <div class="duo">${btn(t('Compras','Groceries'),'f.shop','alt')}${btn(t('Preparaciones','Batches'),'f.batches','alt')}</div>`:''}
+      <div class="duo">${btn(t('Otros platillos','New dishes'),'f.regen','alt')}${btn(t('Preparaciones','Batches'),'f.batches','alt')}</div>`:''}
       ${!future?`<div class="section"><h3>${t('Lo que comí','Food diary')}</h3>${logs.length?link(complete?t('Reabrir día','Reopen day'):t('Cerrar día','Close day'),'done',attr):''}</div>
       <div class="card">${logs.length?logs.map((l,i)=>row('list',logName(l),[l.qty?rations(l.qty):l.grams?grams(l.grams):'',showNumbers?energy(l.kcal):'',l.source==='legacy'?t('Importado','Imported'):''].filter(Boolean).join(' · ')||t('Ver registro','View entry'),'f.logged'+i)).join('')+nutritionBlock(logs)+note(complete?t('Diario marcado completo.','Marked complete.'):t('Registro parcial. Ciérralo solo si ya incluiste todo el día.','Partial log. Close only when all meals have been logged.')):note(t('El menú no se registra hasta que confirmas qué comiste.','Your menu stays separate until you confirm what you ate.'))}</div>`:''}
-      <div class="card">${row('chart',t('Revisión semanal','Weekly review'),t('Cobertura y tendencias','Coverage and trends'),'f.review')}${row('target',t('Referencia manual','Manual reference'),t('Solo para consultar','For comparison only'),'f.reference')}${row('info',t('Catálogo y cálculos','Catalog and calculations'),edition,'f.catalog')}</div>`
+      <div class="card">${row('chart',t('Revisión semanal','Weekly review'),t('Cobertura y tendencias','Coverage and trends'),'f.review')}${row('info',t('Catálogo y cálculos','Catalog and calculations'),edition,'f.catalog')}</div>`
   }
 
   function preferences(){
@@ -268,9 +301,9 @@ export function create(ctx) {
     const plan=schedule()
     const body=week().map((d,i)=>{
       const slots=plan[d], title=date(d)+(longOn(d)?' · '+t('Turno largo','Long shift'):'')
-      return `<div>${link(title,'day','data-i="'+i+'"')}${note(slots.map(s=>s?label(dishes[s.id]):'—').join(' · '))}</div>`
+      return `<div>${link(title,'day','data-i="'+i+'"')}${note(slots.map(s=>s?label(dishes[s.id]):'—').join(' · '))+(show()&&slots.every(Boolean)?'<b>≈ '+energy(planTotals(slots).kcal)+'</b>':'')}</div>`
     }).join('')
-    sheet(t('Siete días','Seven days'),'<div class="stack">'+body+
+    sheet(t('Siete días','Seven days'),'<div class="stack">'+btn(t('Lista de compras','Shopping list'),'f.shop')+body+
       note(t('Al regenerar cambian los platos sin fijar y se restablecen sus raciones. Los registros no cambian.','Regeneration replaces unpinned recipes and resets their serving sizes. Logged meals stay unchanged.'))+
       btn(t('Regenerar los siete días','Regenerate all seven days'),'f.regen','alt')+'</div>')
   }
@@ -458,10 +491,17 @@ export function create(ctx) {
   }
   async function action(key,el={}){
     const f=state(), a=el.dataset||{}, i=Number(a.i), d=a.date||today()
+    if(key.startsWith('cart-'))return cart.action(key.slice(5),el)
     if(!validDate(d))return bad()
+    if(/^upcoming[0-3]$/.test(key)){resetDay();return recipe(+key.slice(8))}
     if(/^dish[0-3]$/.test(key))return recipe(+key.slice(4))
     if(/^logged\d+$/.test(key))return logged(rowsAt(f,focus())[+key.slice(6)])
     switch(key){
+      case 'open': return ctx.go('food')
+      case 'target':return targetForm()
+      case 'clearTarget':
+        if(f.prefs){delete f.prefs.target;delete f.prefs.reference}
+        return lift(t('Meta eliminada','Goal removed'))
       case 'today': offset=0;index=0;close();return render()
       case 'prev': case 'next':
         if(Math.abs(offset+(key==='next'?1:-1))>104)return toast(t('Límite de navegación.','Navigation limit reached.'))
@@ -498,7 +538,8 @@ export function create(ctx) {
       case 'discardNow':
         f.batches=f.batches.filter(b=>b.id!==a.id)
         await save();render();return showBatches()
-      case 'shop': storeDays(schedule());await save();return groceries()
+      case 'homeShop':resetDay();storeDays(schedule());await save();return cart.open()
+      case 'shop': storeDays(schedule());await save();return cart.open()
       case 'pantry': return sheet(t('Despensa','Pantry'),ingredients.map(x=>
         link(label(x)+' · '+grams(f.pantry?.[x.id]?.grams||0),'stock','data-id="'+x.id+'"','btn alt')).join(''))
       case 'stock': return inventory(a.id)
@@ -529,9 +570,25 @@ export function create(ctx) {
         return lift()
     }
   }
-  async function submit(key,v){
+  async function submit(key,v,formEl){
+    if(key.startsWith('cart-'))return cart.submit(key.slice(5),v,formEl)
     const f=state(), d=v.date, i=Number(v.i), qty=Number(v.qty)
     if(d!==undefined&&!validDate(d))return bad()
+    if(key==='target'){
+      if(policy().risk||!inRange(+v.target))return bad()
+      if(policy().infeasible)return preferences()
+      if(!policy().eligible&&!v.checked)return toast(t('Confirma los datos o usa el menú sin meta.','Confirm the details or use meals without a goal.'))
+      if(v.checked){ctx.d.profile.risk=false;ctx.d.profile.adultConfirmed=true}
+      f.prefs??={};f.prefs.target=+v.target;delete f.prefs.reference
+      ctx.d.profile.meals=true
+      resetDay()
+      for(const [day,slots] of Object.entries(f.days||{})){
+        if(day>=today())f.days[day]=slots.map(s=>s&&!s.pin?{...s,fitted:-1}:s)
+      }
+      storeDays(schedule())
+      await save();ctx.go('food')
+      return toast(t('Menú y lista de compras actualizados.','Menu and shopping list updated.'))
+    }
     if(key==='prefs'){
       const newPrefs={
         noAdded:!!v.noAdded, chicken:!!v.chicken, quick:!!v.quick, hide:!!v.hide, pause:!!v.pause,
@@ -541,6 +598,7 @@ export function create(ctx) {
       const old=prefs()
       const change=['noAdded','chicken','quick'].some(k=>newPrefs[k]!==!!old[k]) ||
         newPrefs.avoid.join(',')!==(old.avoid||[]).join(',') || newPrefs.groups.join(',')!==(old.groups||[]).join(',')
+      if(old.target)newPrefs.target=old.target
       f.prefs=newPrefs
       if(old.reference&&policy().referenceOnly)f.prefs.reference=old.reference
       if(change){
@@ -652,5 +710,5 @@ export function create(ctx) {
     }
     return lines.join('\n')
   }
-  return {home,view,action,submit,summary}
+  return {home,view,action,submit,summary,resetDay}
 }

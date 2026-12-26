@@ -1,3 +1,5 @@
+import {starters,populate,exerciseOn} from './start.js'
+let answers={},step=1
 import {icon} from './icons.js'
 import {uid,seal,keys,snapshot,openVault,parse} from './vault.js'
 import {create as health} from './health.js'
@@ -76,11 +78,7 @@ function welcome(){
  <form class="card stack" data-f="unlock">${passField()}${submit(t('Desbloquear','Unlock'))}</form>
  <p class="muted small">${t('No podemos recuperar tu clave. Conserva una copia cifrada antes de limpiar el navegador.','We cannot recover your passphrase. Keep an encrypted backup before clearing your browser.')}</p>
  <div class="between wrap">${link(t('Descargar copia cifrada','Download encrypted copy'),'backup')}${link(t('Restaurar','Restore'),'restore')}</div>`:
- `<section class="cover"><div class="kicker">VIGORIX &nbsp; / &nbsp; ${t('Salud y movimiento','Health & movement')}</div><h1>${t('Un día a la vez.','One day at a time.')}</h1><p>${t('Sigue tus mediciones, organiza tus comidas y adapta tu entrenamiento al tiempo que tienes.','Track your measurements, plan meals and fit workouts around your day.')}</p>${ui.storage?btn(t('Crear mi espacio','Create my space'),'create'):''}</section>
- ${ui.storage?'':`<div class="warn">${t('Este navegador no permite guardar. Usa Safari o Chrome en modo normal.','Storage unavailable. Use Safari or Chrome in regular mode.')}</div>`}
- ${row('bolt',t('Explorar sin guardar','Explore without saving'),t('Sesión temporal, sin datos de ejemplo','Temporary session, no sample data'),'guest')}
- ${ui.storage?row('save',t('Restaurar mi copia','Restore my backup'),t('Archivo cifrado de Pulso','Encrypted Pulso file'),'restore'):''}
- <p class="tagline muted small">${icon('shield')}${t('Tus registros se quedan en este navegador. Sin cuenta ni rastreadores. La clave se usa solo en el dispositivo.','Your records stay in this browser. No account or trackers. The passphrase is used on-device only.')}</p>`
+ starters(ctx,answers,step,ui.storage)
  screen.insertAdjacentHTML('beforeend',`<div class="between wrap">${link(t('Privacidad y ayuda','Privacy and help'),'privacy')}<a class="small" href="../#/builder">VIGORIX ${t('clásico','classic')}</a></div>`)
 }
 const passField=(repeat=false,fresh=false)=>`<label>${repeat?t('Repite la clave','Repeat passphrase'):t('Clave local','Local passphrase')}<input name="${repeat?'again':'password'}" required type="password" autocomplete="${fresh?'new-password':'current-password'}" maxlength="256" ${fresh?'minlength="10"':''}></label>`
@@ -125,7 +123,7 @@ async function auth(key,v){
  }else if(key==='new'){
   if(v.password!==v.again||v.password.trim().length<10)return toast(t('Comprueba ambas claves y usa al menos 10 caracteres.','Check both passphrases and use at least 10 characters.'))
   if(rev)return
-  const access=await keys(v.password),data=ctx.d||blank()
+  const access=await keys(v.password),data=ctx.d||populate(blank(),answers,ctx)
   const box=await seal(JSON.stringify(data),access)
   await snapshot(box,null);token=access;ctx.d=data;rev=box.rev
   navigator.storage?.persist?.().catch(()=>{})
@@ -135,18 +133,18 @@ async function auth(key,v){
   location.reload();return
  }
  confirmed=JSON.stringify(ctx.d);mount();go(entryPage())
- if(key==='new'&&!ctx.d.profile.complete)modules.p.action('edit')
+ answers={};step=1
 }
 function render(top=false){
  applyTheme()
- if(!ctx.d){welcome();return}
+ if(!ctx.d){welcome();if(top){screen.focus({preventScroll:true});window.scrollTo(0,0)}return}
  const d=ctx.d
  if(d.lateDate!==today())d.late=false
- const plan=ui.page==='food'||ui.page==='training'
+ const training=ui.page==='training'
  header.innerHTML=`<button type="button" data-a="go.home">${mark}</button><div class="line">${token?round('lock',t('Bloquear','Lock'),'lock'):link(t('Temporal','Temporary'),'create')}${round('settings',t('Perfil y datos','Profile and data'),'go.settings')}</div>`
  nav.hidden=false;nav.setAttribute('aria-label',t('Principal','Main'))
- nav.innerHTML=[['home',t('Hoy','Today'),'home'],['health',t('Salud','Health'),'heart'],['plus',t('Registrar','Record'),'plus'],[ui.plan||'food',t('Plan','Plan'),'plan'],['report',t('Informe','Report'),'report']].map(([key,label,ic])=>`<button type="button" aria-label="${label}" data-a="${ic==='plus'?'quick':'go.'+key}" ${key===ui.page?'class="on" aria-current="page"':''}>${ic==='plus'?`<span class="add">${icon('plus')}</span>`:icon(ic)+label}</button>`).join('')
- const prefix=plan?`<div class="between"><h1>Plan</h1>${modules.p.shiftButton()}</div><div class="tabs"><button data-a="go.food" class="${ui.page==='food'?'on':''}">${t('Comida','Meals')}</button><button data-a="go.training" class="${ui.page==='training'?'on':''}">${t('Entreno','Training')}</button></div>`:''
+ nav.innerHTML=[['home',t('Hoy','Today'),'home'],['health',t('Salud','Health'),'heart'],['plus',t('Registrar','Record'),'plus'],['food',t('Comida','Meals'),'meal'],['report',t('Informe','Report'),'report']].map(([key,label,ic])=>`<button type="button" aria-label="${label}" data-a="${ic==='plus'?'quick':'go.'+key}" ${key===ui.page?'class="on" aria-current="page"':''}>${ic==='plus'?`<span class="add">${icon('plus')}</span>`:icon(ic)+label}</button>`).join('')
+ const prefix=training?`<div class="between"><h1>${t('Ejercicio','Exercise')}</h1>${modules.p.shiftButton()}</div><div class="between">${link(t('Volver a Hoy','Back to Today'),'go.home')}${link(t('Equipo y nivel','Equipment & level'),'p.workout')}</div>`:''
  const page={health:'h',food:'f',training:'t',settings:'p',report:'r'}[ui.page]
  screen.innerHTML=prefix+(page?modules[page].view():modules.p.home(modules))
  if(top){window.scrollTo(0,0);screen.classList.remove('appear');void screen.offsetWidth;screen.classList.add('appear');screen.focus({preventScroll:true})}
@@ -154,15 +152,25 @@ function render(top=false){
 function go(page){
  close()
  ui.page=page
- if(['food','training'].includes(page))ui.plan=page
+ if(page==='food')modules.f.resetDay()
  render(true)
 }
 function quick(){
- sheet(t('Registrar','Record'),`<div class="stack">${row('heart',t('Presión','Blood pressure'),t('Medir o transcribir','Measure or transcribe'),'h.bp')}${row('scale',t('Peso','Weight'),ctx.d.profile.unit,'h.weight')}${row('meal',t('Comida','Meal'),t('Registrar una porción','Log a serving'),'f.add')}${row('gym',t('Entrenamiento','Workout'),t('Comenzar o continuar','Start or resume'),'t.start')}${row('moon',t('Sueño','Sleep'),t('Duración del descanso','Sleep duration'),'h.sleep')}${row('plus',t('Más mediciones','More measurements'),t('Pulso, cintura, laboratorio y más','Pulse, waist, labs and more'),'h.add')}${row('note',t('Nota del día','Daily note'),t('Energía y contexto','Energy and context'),'p.note')}</div>`)
+ sheet(t('Registrar','Record'),`<div class="stack">${row('heart',t('Presión','Blood pressure'),t('Medir o transcribir','Measure or transcribe'),'h.bp')}${row('scale',t('Peso','Weight'),ctx.d.profile.unit,'h.weight')}${row('meal',t('Comida','Meal'),t('Registrar una porción','Log a serving'),'f.add')}${exerciseOn(ctx.d)?row('gym',t('Ejercicio','Exercise'),t('Comenzar o continuar','Start or resume'),'t.start'):''}${row('moon',t('Sueño','Sleep'),t('Duración del descanso','Sleep duration'),'h.sleep')}${row('plus',t('Más mediciones','More measurements'),t('Pulso, cintura, laboratorio y más','Pulse, waist, labs and more'),'h.add')}${row('note',t('Nota del día','Daily note'),t('Energía y contexto','Energy and context'),'p.note')}</div>`)
 }
 function blurLock(){
  if(!token||busy)return
  location.reload()
+}
+function remember(form){
+ if(!form)return
+ const values=Object.fromEntries(new FormData(form))
+ for(const key of form.querySelectorAll('input[type=checkbox]'))values[key.name]=key.checked
+ Object.assign(answers,values)
+}
+function begin(data){
+ ctx.d=data;answers={};step=1
+ confirmed=JSON.stringify(ctx.d);mount();go(entryPage())
 }
 async function perform(k,el,form){
  if(busy||!k)return
@@ -170,9 +178,20 @@ async function perform(k,el,form){
  try{
   const values=form?Object.fromEntries(new FormData(form)):null
   if(k==='close'){restoring=null;return close()}
-  if(k==='lang'){ui.lang=ui.lang==='es'?'en':'es';return render()}
+  if(k==='basics'&&!rev){
+   remember(form)
+   if(answers.measured&&!answers.weight)return toast(t('Añade el peso o desmarca la medición de hoy.','Enter your weight or uncheck today’s measurement.'))
+   step=2;return render(true)
+  }
+  if(k==='backStart'){remember(screen.querySelector('form'));step=1;return render(true)}
+  if(k==='interests'&&!rev){
+   remember(form)
+   if(el?.value==='temporary'||!ui.storage)return begin(populate(blank(),answers,ctx))
+   return createForm()
+  }
+  if(k==='lang'){if(!rev)remember(screen.querySelector('form'));ui.lang=ui.lang==='es'?'en':'es';return render()}
   if(k==='privacy')return privacy()
-  if(k==='guest'&&!rev){ctx.d=blank();confirmed=JSON.stringify(ctx.d);mount();return go(entryPage())}
+  if(k==='guest'&&!rev)return begin(blank())
   if(k==='create')return createForm()
   if(k==='restore')return restoreForm()
   if(k==='backup')return await backup()
@@ -193,6 +212,12 @@ async function perform(k,el,form){
 export async function boot(){
  try{rev=(await snapshot())?.rev||null}catch{ui.storage=false}
  document.addEventListener('click',evt=>{const el=evt.target.closest('[data-a]');if(el){evt.preventDefault();perform(el.dataset.a,el)}})
+ document.addEventListener('input',evt=>{
+  const f=evt.target.form
+  if(f?.dataset.f!=='interests')return
+  $('#meal-options').hidden=!f.elements.meals.checked
+  $('#target-options').hidden=!f.elements.target.value
+ })
  document.addEventListener('submit',evt=>{evt.preventDefault();const form=evt.target;if(form.dataset.f)perform(form.dataset.f,evt.submitter,form)})
  modal.addEventListener('cancel',evt=>{if(busy)evt.preventDefault()})
  modal.addEventListener('close',()=>{if(!modal.open){restoring=null;modules.i?.discard?.();modal.replaceChildren()}})

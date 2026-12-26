@@ -9,7 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 
 const root=fileURLToPath(new URL('../public/pulso/',import.meta.url))
 const assets=new Set(('index.html manifest.webmanifest app.css icon.svg icon-192.png icon-512.png contours.svg THIRD-PARTY.txt '+
-  'app.js boot.js apple.js food.js food-data.js health.js training.js training-data.js icons.js profile.js reports.js reader.js transfer.js sax.js vault.js sw.js').split(' '))
+  'app.js boot.js apple.js food.js food-data.js portions.js cart.js start.js health.js training.js training-data.js icons.js profile.js reports.js reader.js transfer.js sax.js vault.js sw.js').split(' '))
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.txt':'text/plain; charset=utf-8'}
 const endpoint='https://api.openai.com/v1/responses'
 const maxBytes=12*1024

@@ -12,7 +12,7 @@
     "build:exercises": "node src/scripts/buildExerciseDatabase.mjs",
     "validate:exercises": "node src/scripts/validateExerciseDatabase.mjs",
     "db": "npm run build:exercises && npm run validate:exercises",
-    "test:pulso": "node tests/health.mjs && node tests/food.mjs && node tests/training.mjs && node tests/apple.mjs && node tests/pulso.mjs && node server/test.mjs",
+    "test:pulso": "node tests/health.mjs && node tests/food.mjs && node tests/portions.mjs && node tests/cart.mjs && node tests/training.mjs && node tests/apple.mjs && node tests/pulso.mjs && node server/test.mjs",
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
