@@ -59,6 +59,16 @@ function safety(t) {
     <p>${t('Si la lectura actual es mayor de 180 sistólica o mayor de 120 diastólica (mmHg) y hay dolor de pecho o espalda, falta de aire, debilidad, entumecimiento, cambios visuales o dificultad para hablar, llama al 911 de inmediato.','If the current systolic reading is above 180 or diastolic above 120 (mmHg) with chest or back pain, shortness of breath, weakness, numbness, vision changes or trouble speaking, call 911 immediately.')}</p>
     <p>${t('Si supera cualquiera de esas cifras sin esos síntomas ni otros nuevos que te preocupen, espera al menos un minuto y vuelve a medir. Si sigue en ese rango, contacta de inmediato a un profesional de salud.','Above either level without these or other new, concerning symptoms, wait at least a minute and measure again. If it is still that high, contact a healthcare professional immediately.')}</p>
     <p>${t('Esta bitácora no vigila emergencias ni diagnostica. No cambies medicamentos por una lectura sin consultar.','This log does not monitor emergencies or diagnose. Consult your clinician before changing medications.')}</p>
+    <h3>${t('Referencia de presión en adultos','Adult BP reference')}</h3>
+    <p>${t('Compara las dos cifras de una toma en mmHg. Si corresponden a filas distintas, se usa la categoría superior. Una lectura aislada no confirma una enfermedad.','Compare both numbers in mmHg. Use the higher category if the values fall on different rows. One reading cannot confirm a diagnosis.')}</p>
+    <table><thead><tr><th>${t('Categoría AHA','AHA category')}</th><th>${t('Valores','Values')}</th></tr></thead><tbody>
+    <tr><td>${t('Normal','Normal')}</td><td>&lt;120 ${t('y','and')} &lt;80</td></tr>
+    <tr><td>${t('Elevada','Elevated')}</td><td>120–129 ${t('y','and')} &lt;80</td></tr>
+    <tr><td>${t('Etapa 1','Stage 1')}</td><td>130–139 ${t('o','or')} 80–89</td></tr>
+    <tr><td>${t('Etapa 2','Stage 2')}</td><td>≥140 ${t('o','or')} ≥90</td></tr>
+    <tr><td>${t('Ver ayuda inmediata arriba','See urgent help above')}</td><td>&gt;180 ${t('o','or')} &gt;120</td></tr>
+    </tbody></table>
+    <a href="${aha}" target="_blank" rel="noreferrer">${t('Ver categorías','See categories')} ↗</a><br>
     <a href="${aha}when-to-call-911-for-high-blood-pressure" target="_blank" rel="noreferrer">American Heart Association ↗</a>
   </details>`
 }
@@ -346,6 +356,7 @@ export function create(ctx) {
       ${bp()?.id===id?`${btn(startLabel(),'h.bp')}${btn(t('Recordatorios en calendario','Calendar reminders'),'p.calendar','alt')}<details><summary>${t('Cerrar antes del día 7','Close before day 7')}</summary>
         <p>${t('Conservarás todas tus tomas. Si importaste avisos al calendario, bórralos ahí.','All readings will be kept. Remove any imported reminders from your calendar.')}</p>
         ${label('finish',t('Finalizar hoy','End today'),'btn alt',{id})}</details>`:''}
+      ${b.total?btn(t('Informe de esta semana','Report this week'),'r.week-'+p.id):''}
       ${btn(t('Ver historial','View history'),'h.log','alt')}
     </div>`)
   }

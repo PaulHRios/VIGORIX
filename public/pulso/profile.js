@@ -30,7 +30,7 @@ export function create(ctx){
   const d=ctx.d, hide=d.health.hidden||[], active=d.training.active
   const metrics=[...new Set([...(profile().signals||[]),...d.obs.filter(real).sort(sort).map(o=>o.type),'sleep','rest'])].filter(v=>Object.hasOwn(types(),v)&&!hide.includes(v)).slice(0,2)
   const next=mods.h.bp(), status=next?.scheduled===28, note=d.notes.find(a=>a.date===today())
-  const hero=status?`<section class="hero"><div class="kicker">${t('Presión · 28/28','Pressure · 28/28')}</div><h2>${t('Semana completa','Week complete')}</h2>${btn(t('Preparar informe','Prepare report'),'go.report')}</section>`:mods.h.home()
+  const hero=status?`<section class="hero"><div class="kicker">${t('Presión · 28/28','Pressure · 28/28')}</div><h2>${t('Semana completa','Week complete')}</h2>${btn(t('Preparar informe','Prepare report'),'r.week-'+next.id)}</section>`:mods.h.home()
   return `<div class="between"><div><div class="kicker">${new Date().toLocaleDateString(t('es-MX','en-US'),{weekday:'long',month:'short',day:'numeric'})}</div><h1>${t('Hoy','Today')}</h1></div>${shiftButton()}</div>
   ${!ctx.persistent?`<div class="notice small">${t('Sesión temporal. Al recargar se pierde el contenido.','Temporary session. Reloading clears your data.')} ${btn(t('Activar guardado','Enable saving'),'create','alt')}</div>`:''}
   ${active?mods.t.home():''}
@@ -94,8 +94,9 @@ export function create(ctx){
  }
  function experiment(){
   const d=ctx.d, first=shift(today(),-27), days=d.notes.filter(n=>n.date>=first)
+  const nights=series(d.obs.filter(o=>o.context!=='nap'),'sleep')
   const rows=[false,true].map(late=>{
-   const sample=days.filter(n=>n.late===late), sleeps=sample.map(n=>d.obs.find(o=>real(o)&&o.type==='sleep'&&o.date===shift(n.date,1))?.value).filter(Number.isFinite)
+   const sample=days.filter(n=>n.late===late), sleeps=sample.map(n=>nights[shift(n.date,1)]).filter(Number.isFinite)
    return `<tr><td>${late?t('Largo','Long'):t('Habitual','Usual')}</td><td>${sample.length}</td><td>${sample.length?num(median(sample.map(n=>n.energy)))+'/5':'—'}</td><td>${sleeps.length?value(median(sleeps),'sleep'):'—'} (${sleeps.length})</td></tr>`
   }).join('')
   sheet(t('Comparar jornadas','Compare days'),`<div class="card stack"><h3>${t('¿Descansas distinto al salir tarde?','Do you sleep differently after a long shift?')}</h3><p>${date(first)} – ${date(today())}</p><table><thead><tr><th>${t('Turno','Shift')}</th><th>${t('Días','Days')}</th><th>${t('Energía','Energy')}</th><th>${t('Sueño (n)','Sleep (n)')}</th></tr></thead><tbody>${rows}</tbody></table><p class="small muted">${t('Medianas de tus notas diarias y del primer registro de sueño del día siguiente. El número entre paréntesis cuenta las noches. Los días sin nota no participan. La comparación no prueba causalidad.','Medians of daily check-ins and the first sleep record on the following day. Parentheses count nights. Days without check-ins are omitted. A comparison does not prove causation.')}</p></div>${btn(t('Registrar mi día','Log my day'),'p.note')}`)

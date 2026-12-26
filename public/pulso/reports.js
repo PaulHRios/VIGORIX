@@ -39,7 +39,8 @@ export function build(ctx,mods,selection,from,to,dated=false){
     if(campaign.sessions<14)actions.push(t('Faltan pares para completar el seguimiento de presión. Revisa las fechas y conserva los huecos si ya pasó el horario.','Some pressure pairs are missing. Check dates and leave gaps if the time has passed.'))
    }
    if(b.quick)actions.push(t('Revisa el intervalo de las tomas de presión separadas por menos de un minuto.','Check pressure pairs less than one minute apart.'))
-   for(const a of b.valid)detail.push(`${stamp(a)} · ${name} ${a.value}/${a.dia} mmHg · ${a.slot|| (a.time<'12:00'?'am':'pm')} · ${quality(a)}`)
+   if(dated)for(const a of b.excluded)detail.push(stamp(a)+' · '+name+' · '+quality(a)+' · '+(a.status==='excluded'?t('Excluida','Excluded'):t('Pendiente o repetida','Pending or duplicate')))
+   for(const a of b.valid)detail.push(`${stamp(a)} · ${name} ${a.value}/${a.dia} mmHg · ${a.slot|| (a.time<'12:00'?'am':'pm')} · ${quality(a)}${dated&&a.arm?' · '+(a.arm==='left'?t('izq.','left'):t('der.','right')):''}`)
    continue
   }
   if(!rows.length){headlines.push(name+' · '+t('Sin mediciones confirmadas','No confirmed measurements'));continue}
@@ -56,7 +57,7 @@ export function build(ctx,mods,selection,from,to,dated=false){
      if(a.length){
       const min=a.reduce((p,r)=>p.value<=r.value?p:r)
       const context={asleep:t('durante sueño','during sleep'),awake:t('en vigilia confirmada','while awake'),unknown:t('sin contexto','unknown context')}[state]
-      headlines.push(`${name} ${context} · ${min.value} bpm · ${stamp(min)} · ${quality(min)}`)
+      headlines.push(`${name} ${context} · ${min.value} bpm · ${stamp(min)} · ${quality(min)} · n=${a.length}`)
       if(state==='unknown')actions.push(t('No hay contexto confirmado para parte del pulso. No se deduce sueño por la hora.','Some heart rate readings lack context. Time alone cannot establish sleep.'))
      }
     }
@@ -74,7 +75,7 @@ export function build(ctx,mods,selection,from,to,dated=false){
   if(['sleep','rest','weight'].includes(k)&&vals.length>=Math.ceil(n*.55)&&n>=7){
     const past=ctx.d.obs.filter(r=>r.type===k&&ok(r)&&r.date>=shift(from,-n)&&r.date<from&&r.context!=='nap')
     const old=Object.values(series(past,k))
-    if(old.length>=Math.ceil(n*.55)&&new Set([...past,...rows].map(r=>r.source)).size===1){
+    if(old.length>=Math.ceil(n*.55)&&new Set([...past,...rows].map(r=>JSON.stringify([r.source,r.device||'',r.method||'']))).size===1){
      const delta=val-median(old)
      points.push(`${name} · ${delta>0?'+':''}${qty(delta,u)} ${t('frente al periodo anterior','vs preceding period')} (${old.length}/${n})`)
     }
@@ -116,10 +117,11 @@ export function pdf(text,lang){
 }
 export function create(ctx,mods){
  const {e,t,btn,submit,today,shift,date,sheet,toast,icon}=ctx
- let from,to,mode='7',exclude=null,report=null,dated=false
+ let from,to,mode='7',exclude=null,report=null,dated=false,weekId=null
  const period=()=>{
   if(mode==='custom')return
-  const run=ctx.d.health.campaigns?.at(-1)
+  const runs=(ctx.d.health.campaigns||[]).filter(c=>c.start<=today())
+  const run=runs.find(c=>c.id===weekId)||runs.at(-1)
   if(mode==='week'&&run){from=run.start;to=[run.closed||shift(run.start,6),today()].sort()[0]}
   else{to=today();from=shift(to,1-Number(mode==='week'?7:mode))}
  }
@@ -127,7 +129,8 @@ export function create(ctx,mods){
  const selected=()=>Object.keys(metrics(t)).filter(k=>count(k)&&!exclude.has(k))
  function view(){
   period()
-  if(!exclude)exclude=new Set(['lab',...(ctx.d.discreet?['weight','waist','energy','food']:[]),...(ctx.d.health.hidden||[])])
+  if(!exclude)exclude=new Set(['lab'])
+  for(const k of ctx.d.health.hidden||[])exclude.add(k)
   if(ctx.d.discreet)for(const k of ['weight','waist','energy','food'])exclude.add(k)
   const choices=[['7','7 d'],['28','28 d'],['90','90 d'],...(ctx.d.health.campaigns?.length?[['week',t('Presión','BP')]]:[]),['custom',t('Fechas','Dates')]]
   const rows=Object.keys(metrics(t)).filter(count).map(k=>`<label class="check"><input type="checkbox" name="metrics" value="${k}" ${!exclude.has(k)?'checked':''}><span>${metrics(t)[k][0]} · ${count(k)}</span></label>`).join('')
@@ -135,13 +138,33 @@ export function create(ctx,mods){
   <div class="section"><h2>${date(from)} – ${date(to)}</h2></div>${rows?`<form data-f="r.choose" class="stack"><div class="card">${rows}</div><p class="muted small">${t('Sin nombre ni notas privadas. El chat usa días relativos. Si hay suficientes datos, se incluye el cambio frente al periodo anterior. El de consulta incluye fechas. Revisa cualquier resultado de laboratorio antes de incluirlo.','No name or private notes. Chat uses relative days. Changes vs. the previous period are included when available. Consultation includes dates. Review lab entries before including them.')}</p>${submit(t('Revisar informe','Review report'))}</form>`:`<div class="card stack"><h3>${t('Sin registros en estas fechas','No entries for these dates')}</h3>${btn(t('Agregar un registro','Add an entry'),'quick')}</div>`}
   ${ctx.row('heart',t('Cuándo pedir ayuda','When to get help'),t('Guía para adultos · EE. UU.','Adult guide · US'),'h.help')}`
  }
+ function localReview(keys){
+  const recent=ctx.d.obs.filter(r=>keys.includes(r.type)&&r.date>=from&&r.date<=to)
+  const bp=bpStats(recent,from,to),notes=[],pending=recent.filter(r=>r.status==='review').length
+  if(pending)notes.push(t('Mediciones por confirmar','Measurements to verify')+' · '+pending)
+  if(bp.total){
+   const avg=[bp.sys,bp.dia].map(n=>ctx.num(n,1)).join('/')
+   notes.push(t('Presión media','Mean pressure')+' · '+avg+' mmHg · '+bp.total+' '+t('tomas','readings'))
+   if(!ctx.d.profile.pregnancy&&ctx.d.profile.age>=18){
+    const above=bp.valid.filter(r=>r.value>=130||r.dia>=80)
+    notes.push(above.length+'/'+bp.total+' '+t('tomas con sistólica ≥130 o diastólica ≥80 mmHg. Si se repite, lleva el registro a consulta.','readings with systolic ≥130 or diastolic ≥80 mmHg. If repeated, share your log with a clinician.'))
+   }
+  }
+  if(keys.includes('lab')){
+   const flags=recent.filter(r=>r.type==='lab'&&ok(r)&&r.flag).length
+   if(flags)notes.push(flags+' '+t('resultados con marca del laboratorio. Revisa la referencia del informe original.','lab results with a flag. Review the original reference.'))
+  }
+  notes.push(...report.points,...new Set(report.actions))
+  if(!notes.length)return ''
+  return `<div class="notice stack"><h3>${t('Revisión en tu dispositivo','On-device review')}</h3>${notes.map(s=>'<p>'+e(s)+'</p>').join('')}<small>${t('Esta tarjeta no se comparte. Las cifras por sí solas no establecen un diagnóstico.','This card stays private. Numbers alone cannot establish a diagnosis.')}</small>${bp.total?`<a href="https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings" rel="noreferrer" target="_blank">${t('Categorías de la AHA','AHA categories')} ↗</a>${btn(t('Cuándo pedir ayuda','When to get help'),'h.help','alt')}`:''}</div>`
+ }
  function preview(consult=false){
   dated=consult
   const keys=selected();if(!keys.length)return toast(t('Elige al menos una métrica visible.','Choose a visible metric.'))
   report=build(ctx,mods,keys,from,to,dated)
   const privateServer=location.hostname==='localhost'||location.hostname==='127.0.0.1'||(location.protocol==='https:'&&!location.hostname.endsWith('github.io'))
   sheet(t('Vista previa','Preview'),`<div class="stack"><div class="tabs"><button class="${!dated?'on':''}" data-a="r.preview">Chat</button><button class="${dated?'on':''}" data-a="r.doctor">${t('Consulta','Consultation')}</button></div>
-  <div class="card"><pre id="content">${e(report.text)}</pre></div><p class="muted small">${t('El texto y los archivos compartidos salen sin cifrar. No incluyas información que no quieras entregar al destinatario.','Shared text and files are unencrypted. Include only what you intend to share.')}</p>
+  ${localReview(keys)}<div class="kicker">${t('Texto para compartir','Text for sharing')}</div><div class="card"><pre id="content">${e(report.text)}</pre></div><p class="muted small">${t('El texto y los archivos compartidos salen sin cifrar. No incluyas información que no quieras entregar al destinatario.','Shared text and files are unencrypted. Include only what you intend to share.')}</p>
   ${dated?btn(t('Descargar PDF','Download PDF'),'r.pdf'):btn(t('Copiar y abrir ChatGPT','Copy and open ChatGPT'),'r.chat')}
   <div class="duo">${btn(t('Copiar','Copy'),'r.copy','alt')}${btn(t('Compartir','Share'),'r.share','alt')}</div>
   ${btn(t('Guardar texto','Save text'),'r.txt','ghost')}
@@ -149,10 +172,18 @@ export function create(ctx,mods){
   ${!dated&&privateServer&&!keys.includes('lab')?btn(t('Servidor privado de IA','Private AI server'),'r.ai','alt'):''}</div>`)
  }
  async function action(k){
+  if(k.startsWith('week-')){
+   weekId=k.slice(5);mode='week'
+   exclude=new Set(Object.keys(metrics(t)).filter(v=>v!=='bp'))
+   ctx.go('report');return
+  }
   if(k.startsWith('range-')){
+   weekId=null
    const requested=k.slice(6)
    if(requested==='custom')return sheet(t('Periodo','Period'),`<form data-f="r.dates"><label>${t('Inicio','Start')}<input type="date" min="1900-01-01" name="from" required value="${from}" max="${today()}"></label><label>${t('Fin','End')}<input type="date" name="to" required value="${to}" max="${today()}"></label>${submit(t('Aplicar','Apply'))}</form>`)
-   mode=requested;ctx.render();return
+   mode=requested
+   if(mode==='week')exclude=new Set(Object.keys(metrics(t)).filter(v=>v!=='bp'))
+   ctx.render();return
   }
   if(k==='preview'||k==='doctor')return preview(k==='doctor')
   if(!report)return

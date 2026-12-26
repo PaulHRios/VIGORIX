@@ -86,7 +86,7 @@ async function check(browser,origin,width) {
     await form('new').getByRole('checkbox').check()
     await save('new')
     await nav.waitFor()
-    if(await dialog.isVisible())await action('close',dialog).click()
+    if(await dialog.isVisible())await dialog.locator('#sheethead [data-a="close"]').click()
     await dialog.waitFor({state:'hidden'})
     await checkWidth('home')
     await action('quick',nav).click()
@@ -101,7 +101,7 @@ async function check(browser,origin,width) {
     await weight.click()
     await dialog.locator('svg[role="img"]').waitFor()
     await checkWidth('weight details')
-    await action('close',dialog).click()
+    await dialog.locator('#sheethead [data-a="close"]').click()
 
     await action('h.setup',screen).click()
     await save('h.setup')
@@ -117,7 +117,7 @@ async function check(browser,origin,width) {
     await dialog.waitFor({state:'hidden'})
     await action('h.week',screen).click()
     assert.match(await dialog.innerText(),/121\/76/)
-    await action('close',dialog).click()
+    await dialog.locator('#sheethead [data-a="close"]').click()
 
     await open('food')
     await action('go.training',screen).click()
@@ -134,10 +134,14 @@ async function check(browser,origin,width) {
     await action('r.pdf',dialog).waitFor()
     assert.match(await dialog.locator('#content').innerText(),/121\/76/)
     await checkWidth('consultation')
-    await action('close',dialog).click()
+    await dialog.locator('#sheethead [data-a="close"]').click()
     await action('lock').click()
     await form('unlock').waitFor()
     assert.doesNotMatch(await screen.innerText(),/71[.,]3|121\/76/)
+    if(browser.browserType().name()==='chromium'){
+      await page.waitForFunction(()=>Boolean(navigator.serviceWorker?.controller))
+      await context.setOffline(true)
+    }
     await page.reload()
     await input('unlock','password').fill(password)
     await save('unlock')
@@ -166,4 +170,3 @@ try {
   server.close()
   server.closeAllConnections()
 }
-
