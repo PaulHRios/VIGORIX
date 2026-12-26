@@ -118,3 +118,45 @@ for(const key of ['week','prefs','reference','batches','shop','catalog','hours',
 }
 assert.ok(saves>5)
 console.log('Food tests passed, 34 traceable ingredients, 32 recipes, estimates, restrictions, menus, diary, stock, privacy and safety.')
+
+const {firstWeek}=await import('../public/pulso/food.js')
+const {populate,exerciseOn,starters}=await import('../public/pulso/start.js')
+const empty=()=>({profile:{lang:'es'},obs:[],food:{},training:{}})
+const fresh=populate(empty(),{},ctx)
+assert.equal(exerciseOn(fresh),false)
+assert.equal(fresh.obs.length,0)
+assert.equal(fresh.profile.height,null)
+assert.equal(fresh.profile.age,null)
+assert.equal(fresh.profile.sex,'')
+assert.doesNotMatch(starters({...ctx,link:(s)=>s,submit:(s)=>s},{},1,true),/workout|training|gym|entrena|ejercicio/i)
+const answers={age:33,sex:'female',height:171,weight:74,meals:true,goal:'maintenance',target:'2100',checked:true}
+const manual=populate(empty(),answers,ctx)
+assert.equal(manual.obs.length,0)
+assert.equal(manual.profile.estimatedWeight,74)
+assert.equal(eligibility(manual,date,shift).budget,2100)
+assert.equal(populate(empty(),{...answers,measured:true},ctx).obs[0].value,74)
+for(const edit of [{target:'800'},{age:19},{targetWeight:41},{checked:false},{meals:false}]){
+ const d=populate(empty(),{...answers,...edit},ctx)
+ assert.equal(eligibility(d,date,shift).budget,null)
+}
+firstWeek(manual,date,shift)
+assert.equal(Object.keys(manual.food.days).length,7)
+const self=create({...ctx,d:manual,go:()=>{}})
+assert.match(self.view(),/2100/)
+const oldCart=shopping(manual.food.days,manual.food)
+await self.submit('target',{target:'2400'})
+assert.notDeepEqual(shopping(manual.food.days,manual.food),oldCart)
+assert.equal(manual.food.prefs.target,2400)
+assert.equal(manual.food.logs,undefined)
+const kcal=slots=>slots.reduce((sum,s)=>sum+nutrition(dishes[s.id].parts,s.qty).kcal,0)
+for(const day of Object.values(manual.food.days))assert.ok(Math.abs(kcal(day)-2400)<50)
+await self.action('clearTarget')
+assert.equal(eligibility(manual,date,shift).budget,null)
+for(let seed=0;seed<30;seed++){
+ const plan=makeWeek(days,{prefs:{noAdded:true,chicken:true,quick:true},seed},'fatloss','',true,1500)
+ for(const day of Object.values(plan)){
+  assert.ok(Math.abs(kcal(day)-1500)<50)
+  assert.ok(day.every(s=>nutrition(dishes[s.id].parts).added===0))
+ }
+}
+console.log('Optional profile, no default workout, meal budgets, shopping and lower-range portions passed')

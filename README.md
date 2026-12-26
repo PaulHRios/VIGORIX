@@ -2,7 +2,7 @@
 
 [**Abrir Pulso**](https://paulhrios.github.io/VIGORIX/pulso/) · [Guía de uso y privacidad](docs/pulso/README.md) · [Importar Salud de Apple](docs/pulso/Apple-Salud.md) · [VIGORIX clásico](https://paulhrios.github.io/VIGORIX/#/builder)
 
-Pulso reúne salud, alimentación y entrenamiento en español e inglés. La ruta principal de GitHub Pages abre Pulso. Los enlaces clásicos con rutas como `#/builder`, `#/saved` y `#/import` siguen disponibles. `#/diet` abre el diario y los menús nuevos. Las dietas anteriores permanecen en el historial clásico.
+Pulso es un diario de salud con menús semanales y ejercicio opcional, disponible en español e inglés. En el primer inicio puedes responder solo las preguntas que conozcas. **Hoy** muestra tu progreso. **Comida** genera platillos según la meta de calorías que elijas y prepara una lista de compras para 1, 3 o 7 días. **Perfil → Ejercicio opcional** habilita las rutinas. La ruta principal de GitHub Pages abre Pulso. Los enlaces clásicos con rutas como `#/builder`, `#/saved` y `#/import` siguen disponibles. `#/diet` abre el diario y los menús nuevos. Las dietas anteriores permanecen en el historial clásico.
 
 En un iPhone, abre Pulso en Safari y usa **Compartir → Añadir a pantalla de inicio** antes de crear tu espacio. Para probar sin guardar, elige **Explorar sin guardar**. En tu espacio personal conserva la clave por separado y descarga una copia cifrada desde **Perfil y datos**. No hay recuperación de clave ni sincronización automática. Evita incluir identificadores o historiales clínicos sensibles en un origen compartido.
 
