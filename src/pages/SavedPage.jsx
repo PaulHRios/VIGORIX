@@ -72,9 +72,9 @@ export function SavedPage() {
               ▶ {t.session.start}
             </button>
           )}
-          <button onClick={() => handleShare(open)} className="btn-ghost px-4">
+          {!isDiet && <button onClick={() => handleShare(open)} className="btn-ghost px-4">
             📤 {t.share.share}
-          </button>
+          </button>}
         </div>
 
         {isExpertSingle && <ExpertSinglePreview routine={r} lang={lang} t={t} />}

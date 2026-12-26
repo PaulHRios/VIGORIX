@@ -24,3 +24,16 @@ jobs:
           VITE_BASE_PATH: /VIGORIX/
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
+  ios-reader:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build read-only HealthKit reader for iOS Simulator
+        run: |
+          xcrun --sdk iphonesimulator swiftc -parse-as-library -swift-version 5 \
+            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+            -target "$(uname -m)-apple-ios17.0-simulator" \
+            ios/PulsoHealth.swift -o "$RUNNER_TEMP/PulsoHealth"

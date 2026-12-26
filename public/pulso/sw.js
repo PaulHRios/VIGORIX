@@ -1,6 +1,6 @@
 // Only public immutable app assets. No cache for health data, requests or worker messages.
 const PREFIX='vigorix-pulso-shell-'
-const NAME=PREFIX+'20261226-01'
+const NAME=PREFIX+'20261226-02'
 const assets='index.html boot.js app.css app.js icons.js icon.svg icon-192.png icon-512.png manifest.webmanifest contours.svg health.js food.js food-data.js training.js training-data.js vault.js profile.js reports.js transfer.js reader.js apple.js sax.js'.split(' ')
 const url=path=>new URL(path,self.registration.scope).href
 const allowed=new Set(assets.map(url))

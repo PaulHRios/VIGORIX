@@ -40,6 +40,7 @@ export function create(ctx){
   ${mods.f.home()}${!active?mods.t.home():''}
   ${row('note',note?t('Mi registro de hoy','My daily check-in'):t('¿Cómo te sientes?','How do you feel?'),note&&!d.discreet?t('Energía','Energy')+' '+note.energy+'/5':t('Energía, hambre y contexto','Energy, hunger and context'),'p.note')}
   ${!profile().complete?row('user',t('Personaliza tu plan','Tailor your plan'),t('Objetivo, actividad y equipo','Goal, activity and equipment'),'p.edit'):''}
+  ${!d.discreet&&['weight','waist','strength'].some(k=>!hide.includes(k))?row('chart',t('Mi progreso','My progress'),t('Peso, cintura y fuerza · 12 semanas','Weight, waist and strength · 12 weeks'),'p.progress'):''}
   ${row('chart',t('Compara tus jornadas','Compare your days'),t('Sueño, turnos y energía','Sleep, shifts and energy'),'p.experiment')}
   <div class="between wrap">${link(t('Cuándo pedir ayuda','When to get help'),'h.help')}${link(t('Importar','Import'),'i.open')}</div>`
  }
@@ -92,6 +93,39 @@ export function create(ctx){
    ${submit(t('Guardar','Save'))}</form>
    <details><summary>${t('Historial','History')} · ${d.notes.length}</summary>${d.notes.slice().reverse().map(a=>`<div class="card"><b>${date(a.date)}</b><p>${t('Energía','Energy')} ${a.energy} · ${t('Hambre','Hunger')} ${a.hunger}</p><p>${e(a.text)}</p>${link(t('Eliminar nota','Delete note'),'p.remove-'+a.date)}</div>`).join('')}</details>`)
  }
+ function progress(){
+  const d=ctx.d,first=shift(today(),-83),log=d.obs.filter(r=>real(r)&&r.date>=first&&r.date<=today())
+  const baseline=log.filter(r=>r.type==='strength').sort(sort)[0]
+  const tracks=[['weight',t('Peso','Weight')],['waist',t('Cintura','Waist')],['strength',t('Fuerza','Strength')]]
+  const detail=tracks.filter(([k])=>!d.health.hidden?.includes(k)).map(([k,title])=>{
+    const sample=log.filter(r=>r.type===k)
+    const ref=sample.slice().sort(sort)[0]
+    const comparable=sample.filter(r=>['source','device','method',...(k==='strength'?['exercise','load','context','effort']:[])].every(a=>r[a]===ref[a]))
+    const daily=Object.entries(series(comparable,k))
+    const v=n=>k==='strength'?num(n)+' reps':value(n,k)
+    const weeks=Array.from({length:12},(_,i)=>{
+      const start=shift(first,i*7),end=shift(start,6)
+      const data=daily.filter(([date])=>date>=start&&date<=end).map(([,n])=>n)
+      return {start,end,n:data.length,m:median(data)}
+    })
+    const valid=weeks.filter(x=>x.n),nums=valid.map(x=>x.m),min=Math.min(...nums),max=Math.max(...nums)
+    let last=null
+    const graph=weeks.map(({m},i)=>{
+      if(m==null){last=null;return ''}
+      const x=i*25+12,y=max===min?32:55-46*(m-min)/(max-min)
+      const dot=`${last?`<path stroke="currentColor" stroke-width="2" d="M${last.x} ${last.y} L${x} ${y}"/>`:''}<circle fill="currentColor" cx="${x}" cy="${y}" r="3.5"/>`
+      last={x,y}
+      return dot
+    }).join('')
+    const caption=k==='strength'&&baseline?`<p class="muted small">${e(baseline.exercise)} · ${num(baseline.load)} kg · ${e(baseline.context)} · ${e(baseline.effort)}/10</p>`:''
+    const change=valid.length>1?v(nums[0])+' → '+v(nums.at(-1)):valid.length?v(nums[0]):'—'
+    return `<section class="card stack"><div class="between wrap"><h3>${title}</h3><b>${change}</b></div>${caption}
+      ${graph?`<svg viewBox="0 0 300 64" width="100%" style="color:var(--accent)" aria-hidden="true">${weeks.map((_,i)=>`<path stroke="var(--edge)" d="M${12+i*25} 4v56"/>`).join('')}${graph}</svg>
+      <details><summary>${valid.length}/12 ${t('semanas con datos','weeks with data')}</summary><table><thead><tr><th>${t('Semana','Week')}</th><th>${t('Días','Days')}</th><th>${t('Mediana','Median')}</th></tr></thead><tbody>${weeks.map(w=>`<tr><td>${date(w.start)}</td><td>${w.n}/7</td><td>${w.n?v(w.m):'—'}</td></tr>`).join('')}</tbody></table></details>`:''}
+      ${btn(ref?t('Ver historial','View history'):t('Registrar','Add entry'),'h.'+(ref?'details-':'new-')+k,'alt')}</section>`
+  }).join('')
+  sheet(t('Mi progreso','My progress'),`<div class="stack"><p>${date(first)} – ${date(today())}</p><p class="muted small">${t('Las tres gráficas usan las mismas semanas y una escala propia. Comparamos medianas diarias de una misma fuente. Para fuerza usamos la última prueba y otras con igual ejercicio, carga, variante y esfuerzo. No estimamos cambios de tejido.','The charts share weeks with separate scales. We compare daily medians from one source. Strength uses the latest test and others with the same exercise, load, variation and effort. Body composition changes are not inferred.')}</p>${detail}</div>`)
+ }
  function experiment(){
   const d=ctx.d, first=shift(today(),-27), days=d.notes.filter(n=>n.date>=first)
   const nights=series(d.obs.filter(o=>o.context!=='nap'),'sleep')
@@ -120,6 +154,7 @@ export function create(ctx){
   if(k==='edit')return edit()
   if(k==='prefs')return prefs()
   if(k==='note')return checkin()
+  if(k==='progress')return progress()
   if(k==='experiment')return experiment()
   if(k==='shift')return sheet(t('Ajustar jornada','Adjust day'),`<div class="card stack"><h3>${ctx.d.late?t('Volver al horario habitual','Restore regular day'):t('Turno largo de hoy','Long shift today')}</h3><p>${ctx.d.late?t('Vuelve a tu rutina normal y a los horarios habituales.','Return to your regular routine and mealtimes.'):t('Se propone un entrenamiento de 10 minutos y la cena a las 21:30. Se conservan las horas personalizadas, las sesiones iniciadas y los registros.','Use a 10-minute workout and a 21:30 dinner. Custom meal times, active sessions and logs stay in place.')}</p><p class="small muted">${t('La semana de presión conserva sus horarios. Puedes revertir el cambio hoy.','Blood pressure times stay unchanged. You can reverse the change today.')}</p></div>${btn(t('Aplicar cambios','Apply changes'),'p.apply')}`)
   if(k==='calendar'){

@@ -41,6 +41,7 @@ function blank(){
 }
 const ctx={d:null,today,shift,e,num,t,btn,row,icon,round,link,submit,sheet,close,toast,save,go,render,id:uid,date,get page(){return ui.page},download, get persistent(){return Boolean(token)}}
 let modules={}
+function entryPage(){return location.hash==='#food'?'food':'home'}
 function mount(){
  modules={h:health(ctx),f:food(ctx),t:training(ctx),p:profile(ctx),i:transfer(ctx)}
  modules.r=reports(ctx,modules)
@@ -133,7 +134,7 @@ async function auth(key,v){
   if(rev)await snapshot(null,rev)
   location.reload();return
  }
- confirmed=JSON.stringify(ctx.d);mount();go('home')
+ confirmed=JSON.stringify(ctx.d);mount();go(entryPage())
  if(key==='new'&&!ctx.d.profile.complete)modules.p.action('edit')
 }
 function render(top=false){
@@ -171,7 +172,7 @@ async function perform(k,el,form){
   if(k==='close'){restoring=null;return close()}
   if(k==='lang'){ui.lang=ui.lang==='es'?'en':'es';return render()}
   if(k==='privacy')return privacy()
-  if(k==='guest'&&!rev){ctx.d=blank();confirmed=JSON.stringify(ctx.d);mount();return go('home')}
+  if(k==='guest'&&!rev){ctx.d=blank();confirmed=JSON.stringify(ctx.d);mount();return go(entryPage())}
   if(k==='create')return createForm()
   if(k==='restore')return restoreForm()
   if(k==='backup')return await backup()

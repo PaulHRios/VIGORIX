@@ -5,7 +5,7 @@ import { Layout } from './components/Layout.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { BuilderPage } from './pages/BuilderPage.jsx';
 import { ExpertsPage } from './pages/ExpertsPage.jsx';
-import { DietPage } from './pages/DietPage.jsx';
+
 import { SavedPage } from './pages/SavedPage.jsx';
 import { ProgressPage } from './pages/ProgressPage.jsx';
 import { AccountPage } from './pages/AccountPage.jsx';
@@ -16,6 +16,13 @@ import { LanguageProvider } from './hooks/useLanguage.jsx';
 import { AuthProvider } from './hooks/useAuth.jsx';
 import { DisclaimerProvider } from './hooks/useDisclaimer.jsx';
 import { isOnboarded } from './services/userProfile.js';
+
+// Keep the old hash valid and direct new plans to the same food journal.
+function DietPage() {
+  const url = `${import.meta.env.BASE_URL}pulso/#food`;
+  useEffect(() => { window.location.replace(url); }, [url]);
+  return <a href={url}>Pulso · Plan</a>;
+}
 
 export default function App() {
   return (

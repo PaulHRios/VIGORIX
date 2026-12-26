@@ -17,7 +17,8 @@ function stripDeep(obj) {
   if (obj && typeof obj === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(obj)) {
-      if (STRIP_FIELDS.includes(k)) continue;
+      if (STRIP_FIELDS.includes(k) ||
+          /^(profile|userProfile|user|email|conditionKeys|conditions|avoidAreas|limitations|injuries|pregnancy|pain|age|height|bodyWeight|sex|notes?|history|measurements|symptoms|medications|health|diet|__proto__|prototype|constructor)$/i.test(k)) continue;
       out[k] = stripDeep(v);
     }
     return out;

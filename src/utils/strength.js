@@ -26,7 +26,7 @@ export function epley1RM(weight, reps) {
  */
 export function best1RM(logs, exerciseKey) {
   if (!Array.isArray(logs)) return null;
-  let best = null;
+  let best = null, bestKg = -Infinity;
   for (const log of logs) {
     const matches = exerciseKey
       ? (log.exercise_id === exerciseKey || log.exercise_name === exerciseKey)
@@ -34,7 +34,11 @@ export function best1RM(logs, exerciseKey) {
     if (!matches) continue;
     const v = epley1RM(log.weight, log.reps);
     if (v == null) continue;
-    if (!best || v > best.value) best = { value: v, when: log.logged_at, set: log };
+    const normalized = epley1RM(Number(log.weight) * (log.unit === 'lb' ? 0.45359237 : 1), log.reps);
+    if (normalized != null && normalized > bestKg) {
+      best = { value: v, when: log.logged_at, set: log };
+      bestKg = normalized;
+    }
   }
   return best;
 }
@@ -75,7 +79,7 @@ export function detectPlateau(logs, { windowDays = 28 } = {}) {
     const w = Number(log.weight) || 0;
     const r = Number(log.reps) || 0;
     if (w <= 0 || r <= 0) continue;
-    const score = w * r;
+    const score = w * (log.unit === 'lb' ? 0.45359237 : 1) * r;
     if (now - t <= ms) recent = Math.max(recent, score);
     else if (now - t <= 2 * ms) prior = Math.max(prior, score);
   }

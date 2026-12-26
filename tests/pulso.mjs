@@ -1,3 +1,5 @@
+import {best1RM} from '../src/utils/strength.js'
+import {encodeRoutine,decodeRoutine} from '../src/utils/shareCodec.js'
 import assert from 'node:assert/strict'
 import {readFile,access} from 'node:fs/promises'
 import vm from 'node:vm'
@@ -72,3 +74,8 @@ for(const path of ['https://example.org/api/pulso/status',scope+'private.json',s
  handlers.fetch({request:new Request(path),respondWith(){assert.fail('Cache must ignore non-app data')}})
 }
 console.log('Pulso · reports, PDF, migration, sleep cross-reference, vault and offline assets passed')
+
+const set=best1RM([{weight:95,reps:5,unit:'kg'},{weight:100,reps:5,unit:'lb'}])
+assert.equal(set.set.unit,'kg')
+const shared=decodeRoutine(encodeRoutine('Test',{profile:{age:99},exercises:[{id:1,conditions:['A'],notes:'PRIVATE'}]}))
+assert.deepEqual(shared,{name:'Test',routine:{exercises:[{id:1}]}})
